@@ -314,7 +314,7 @@ function IosInstallSteps() {
   const { t } = useTranslation()
   const step = 'flex items-start gap-3'
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {/* Under the step's own h2. */}
       <SectionHeading as="h3">{t('onboarding.install.ios.title')}</SectionHeading>
       <ol className="space-y-3">

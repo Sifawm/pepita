@@ -59,7 +59,8 @@ export default function BackupSection() {
 
       <Notice>{notice}</Notice>
 
-      <SectionHeading className="pt-2">{t('backups.storage')}</SectionHeading>
+      {/* A section of its own inside this one: 32px above, like any other. */}
+      <SectionHeading className="pt-4">{t('backups.storage')}</SectionHeading>
       {persistent !== undefined && <p>{t(persistent === null ? 'backups.persistentUnavailable' : persistent ? 'backups.persistentYes' : 'backups.persistentNo')}</p>}
     </section>
   )

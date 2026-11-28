@@ -79,7 +79,7 @@ export default function IdentitiesScreen() {
       </ul>
 
       {archived.length > 0 && (
-        <section aria-labelledby="archived" className="space-y-3">
+        <section aria-labelledby="archived" className="space-y-4">
           <SectionHeading id="archived" tabIndex={-1} className="outline-none">
             {t('identities.archived')}
           </SectionHeading>

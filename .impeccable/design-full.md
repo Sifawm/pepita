@@ -203,7 +203,7 @@ A single mobile column: `max-width: 448px`, centered, 16px horizontal padding, 4
 
 The header is a 56px row: back chevron and screen title on the left, settings on the right. Each screen fills it through a slot.
 
-Spacing runs on a 4px base. Every screen stacks its sections at 32px (`2xl`; the printed report keeps 24px); lists of cards at 12px (`md`); inside a card, lines sit tight and controls keep 8px (`sm`) gaps. Secondary navigation sits at the bottom of Today: "New habit" full width, then one row of three shortcuts (identities, weekly review, archived habits), icon over label. Always the same three, whatever the data.
+Spacing runs on a 4px base. Every screen stacks its sections at 32px (`2xl`; the printed report keeps 24px); inside a section, its blocks (heading, text, content, actions) sit 16px (`lg`) apart; lists of cards at 12px (`md`); a field keeps its label, help and button at 8px (`sm`), a heading its one-line description at 4px; inside a card, lines sit tight and controls keep 8px (`sm`) gaps. Secondary navigation sits at the bottom of Today: "New habit" full width, then one row of three shortcuts (identities, weekly review, archived habits), icon over label. Always the same three, whatever the data.
 
 **The Thumb Column Rule.** Everything lives in one reachable column. Card side actions stack vertically so the habit text keeps its width at 375px.
 

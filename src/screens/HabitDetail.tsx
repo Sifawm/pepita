@@ -145,7 +145,7 @@ function Strength({ evaluation: { strength }, today }: { evaluation: HabitEvalua
   const { t } = useTranslation()
   const points = strength.map((p) => ({ day: p.day, value: Math.round(p.value * 100) }))
   return (
-    <section aria-labelledby="strength" className="space-y-3">
+    <section aria-labelledby="strength" className="space-y-4">
       <h3 id="strength" className="text-lg font-bold">
         {t('habitDetail.strength')}
       </h3>
@@ -181,7 +181,7 @@ function Heatmap({ habit, logs, now, settings }: { habit: Habit; logs: Log[]; no
   const statusName = (s: PeriodStatus) => t(habit.type === 'avoid' ? `avoid.status.${s}` : `habit.status.${s}`)
   const statuses = (['done_full', 'done_minimum', 'failed', 'skipped', 'paused'] as const).filter((s) => habit.type !== 'avoid' || s !== 'done_minimum')
   return (
-    <section aria-labelledby="heatmap" className="space-y-3">
+    <section aria-labelledby="heatmap" className="space-y-4">
       <h3 id="heatmap" className="text-lg font-bold">
         {t('habitDetail.heatmap')}
       </h3>
@@ -209,7 +209,7 @@ function Ratio({ minimum, full }: { minimum: number; full: number }) {
   const { t } = useTranslation()
   const total = minimum + full
   return (
-    <section aria-labelledby="ratio" className="space-y-3">
+    <section aria-labelledby="ratio" className="space-y-4">
       <h3 id="ratio" className="text-lg font-bold">
         {t('habitDetail.ratio')}
       </h3>

@@ -292,7 +292,7 @@ export function Wizard({
             <span className="flex-1">{t('habit.more')}</span>
             <ChevronDown aria-hidden className="size-5 shrink-0 text-muted-foreground motion-safe:transition-transform group-open:rotate-180" />
           </summary>
-          <div className="space-y-3 border-t p-4">
+          <div className="space-y-4 border-t p-4">
             <p className="text-muted-foreground">{t('habit.archiveHelp')}</p>
             <Button
               variant="secondary"

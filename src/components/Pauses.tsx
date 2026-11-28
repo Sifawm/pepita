@@ -160,7 +160,7 @@ export function GlobalPause() {
   }
 
   return (
-    <section aria-labelledby="vacation-title" className="space-y-3">
+    <section aria-labelledby="vacation-title" className="space-y-4">
       <SectionHeading id="vacation-title">
         {t('pauses.global.title')}
       </SectionHeading>

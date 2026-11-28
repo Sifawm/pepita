@@ -270,7 +270,7 @@ function ReviewContent({ r, sections, paper = false, quiet = false }: { r: Revie
         .map(
           (s) =>
             blocks[s] && (
-        <section key={s} aria-labelledby={`${paper ? 'paper' : 'section'}-${s}`} className="space-y-3 print:break-inside-avoid">
+        <section key={s} aria-labelledby={`${paper ? 'paper' : 'section'}-${s}`} className="space-y-4 print:break-inside-avoid">
           <SectionHeading id={`${paper ? 'paper' : 'section'}-${s}`}>
             {t(`review.${s}.title`)}
           </SectionHeading>
@@ -295,32 +295,38 @@ function WeeklyNote({ week, initial }: { week: string; initial: string }) {
   const [notice, setNotice] = useState('')
   return (
     <form
-      className="space-y-3"
+      className="space-y-4"
       onSubmit={async (e) => {
         e.preventDefault()
         await saveWeeklyNote(week, text)
         setNotice(text.trim() ? 'review.note.saved' : 'review.note.deleted')
       }}
     >
-      <SectionHeading>
-        <label htmlFor="week-note">{t('review.note.title')}</label>
-      </SectionHeading>
-      <p id="note-help" className="text-sm text-muted-foreground">
-        {t('review.note.help')}
-      </p>
-      <Textarea
-        id="week-note"
-        aria-describedby="note-help"
-        rows={3}
-        value={text}
-        onChange={(e) => {
-          setText(e.target.value)
-          setNotice('')
-        }}
-      />
-      <Button type="submit" variant="secondary">
-        {t('review.note.save')}
-      </Button>
+      {/* The heading and its description read as one block. */}
+      <div className="space-y-1">
+        <SectionHeading>
+          <label htmlFor="week-note">{t('review.note.title')}</label>
+        </SectionHeading>
+        <p id="note-help" className="text-sm text-muted-foreground">
+          {t('review.note.help')}
+        </p>
+      </div>
+      {/* The field and its button, as in every form: 8px. */}
+      <div className="space-y-2">
+        <Textarea
+          id="week-note"
+          aria-describedby="note-help"
+          rows={3}
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value)
+            setNotice('')
+          }}
+        />
+        <Button type="submit" variant="secondary">
+          {t('review.note.save')}
+        </Button>
+      </div>
       <Notice>{notice && t(notice)}</Notice>
     </form>
   )

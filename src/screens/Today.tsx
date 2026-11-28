@@ -182,7 +182,7 @@ export default function TodayScreen() {
 
       <DiagnosisList items={diagnoses} />
 
-      <section aria-label={t('today.list')} className="space-y-3">
+      <section aria-label={t('today.list')} className="space-y-4">
         {active.length > 1 &&
           (active.length > 3 ? (
             <Select

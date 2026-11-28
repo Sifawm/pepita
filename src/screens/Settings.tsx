@@ -21,27 +21,30 @@ export default function SettingsScreen() {
     <div className="space-y-8">
       <ScreenHeader title={t('settings.title')} />
       {/* Every block under its own heading; what replaces data goes last, apart. */}
-      <section aria-labelledby="day-title" className="space-y-2">
+      <section aria-labelledby="day-title" className="space-y-4">
         <SectionHeading id="day-title">
           {t('settings.day')}
         </SectionHeading>
-        <Label htmlFor="day-cutoff">{t('settings.dayCutoff')}</Label>
-        <Input
-          id="day-cutoff"
-          type="time"
-          className="w-36"
-          value={settings.dayCutoff}
-          aria-describedby="day-cutoff-help"
-          // Empty while half-typed: only a complete time is saved.
-          onChange={async (e) => {
-            if (e.target.value) await saveSettings({ dayCutoff: e.target.value })
-          }}
-        />
-        <p id="day-cutoff-help" className="text-sm text-muted-foreground">
-          {t('settings.dayCutoffHelp', { time: settings.dayCutoff })}
-        </p>
+        {/* A field keeps its label and help close (8px); the section's blocks sit 16px apart. */}
+        <div className="space-y-2">
+          <Label htmlFor="day-cutoff">{t('settings.dayCutoff')}</Label>
+          <Input
+            id="day-cutoff"
+            type="time"
+            className="w-36"
+            value={settings.dayCutoff}
+            aria-describedby="day-cutoff-help"
+            // Empty while half-typed: only a complete time is saved.
+            onChange={async (e) => {
+              if (e.target.value) await saveSettings({ dayCutoff: e.target.value })
+            }}
+          />
+          <p id="day-cutoff-help" className="text-sm text-muted-foreground">
+            {t('settings.dayCutoffHelp', { time: settings.dayCutoff })}
+          </p>
+        </div>
       </section>
-      <section aria-labelledby="language-title" className="space-y-3">
+      <section aria-labelledby="language-title" className="space-y-4">
         <SectionHeading id="language-title">
           {t('settings.language')}
         </SectionHeading>
@@ -50,7 +53,7 @@ export default function SettingsScreen() {
       <GlobalPause />
       <RemindersSection />
       <BackupSection />
-      <section aria-labelledby="onboarding" className="space-y-3">
+      <section aria-labelledby="onboarding" className="space-y-4">
         <SectionHeading id="onboarding">
           {t('onboarding.title')}
         </SectionHeading>

@@ -82,7 +82,7 @@ export default function IdentityDetailScreen() {
         )}
       </header>
 
-      <section aria-labelledby="curve" className="space-y-3">
+      <section aria-labelledby="curve" className="space-y-4">
         <SectionHeading id="curve">
           {t('identityDetail.curve')}
         </SectionHeading>
@@ -101,7 +101,7 @@ export default function IdentityDetailScreen() {
         )}
       </section>
 
-      <section aria-labelledby="milestones" className="space-y-3">
+      <section aria-labelledby="milestones" className="space-y-4">
         <SectionHeading id="milestones">
           {t('milestones.title')}
         </SectionHeading>
@@ -118,7 +118,7 @@ export default function IdentityDetailScreen() {
         <p className="text-muted-foreground">{next ? t('milestones.next', { count: next, remaining: next - summary.votes }) : t('milestones.all')}</p>
       </section>
 
-      <section aria-labelledby="habits" className="space-y-3">
+      <section aria-labelledby="habits" className="space-y-4">
         <SectionHeading id="habits">
           {t('identityDetail.habits')}
         </SectionHeading>

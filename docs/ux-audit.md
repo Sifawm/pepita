@@ -947,5 +947,5 @@ Marca `[x]` conforme completes cada ítem (los lotes son independientes).
 - [x] DS-03 · un solo mapa de estado (el mapa de calor usa el del calendario; solo «saltado» es un punto, porque a ≤20 px el punteado se confunde con el discontinuo)
 - [x] DS-04 · sin `rounded` a secas
 - [x] DS-11 · tamaños de icono 16/20/24 (engranaje, accesos de Hoy y confeti a 24; la marca de 12 px del calendario es la excepción decorativa)
-- [x] DS-15 · 32 px entre secciones en todas las pantallas (solo el nivel de pantalla; el interior de las secciones no se ha barrido)
+- [x] DS-15 · ritmo vertical: 32 px entre secciones, 16 px dentro de una sección, 12 px entre tarjetas; etiqueta, campo, ayuda y su botón juntos a 8 px (la revisión tranquila baja a 646 px)
 - [x] DS-16 · tamaño `icon` en el botón
