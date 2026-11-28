@@ -810,6 +810,12 @@ Ordenada por impacto/esfuerzo. Cada lote es desplegable por separado.
 | 25 | R-02 · R-03 · O-02 | Revisión y onboarding | Bajo | S/M |
 | 26 | X-09 | Alinear DESIGN.md con lo decidido | Medio | S |
 
+### Lote 5 — "Restos" (lo que no entró en ningún lote)
+| # | ID | Cambio | Imp. | Esf. |
+|---|---|---|---|---|
+| 27 | T-05 | Opciones del hábito en hoja inferior | Medio | M |
+| 28 | DS-03 · DS-04 · DS-11 · DS-15 · DS-16 | Un mapa de estado, radios, tamaños de icono, ritmo de 32 px, tamaño `icon` | Bajo | S |
+
 ---
 
 # Homogeneidad del sistema de diseño
@@ -920,18 +926,26 @@ Marca `[x]` conforme completes cada ítem (los lotes son independientes).
 - [x] G-02 · scroll en el diálogo (ya no hay diálogo; el de salida lleva `max-h` + `overflow-y-auto`)
 
 ### Lote 4
-- [ ] X-04 · utilidad de foco
-- [ ] X-05 · regla de selección
-- [ ] X-06 · primitivas Card/SectionHeading/Notice/EmptyState
-- [ ] X-02 · esqueletos de carga
-- [ ] X-12 · confirmaciones con foco
-- [ ] X-13 · toast sin botón en live region
-- [ ] X-10 · atrás por historial
-- [ ] I-01 · identidades compactas
-- [ ] I-02 · editar desde el detalle de identidad
-- [ ] I-03 · crear identidad arriba
-- [ ] I-04 · archivados accesibles
-- [ ] R-02 · nota libre arriba
-- [ ] R-03 · secciones vacías agrupadas
-- [ ] O-02 · restaurar copia sin salir del onboarding
-- [ ] X-09 · alinear DESIGN.md
+- [x] X-04 · utilidad de foco (`focus-ring` como outline; excepción `focus-ring-inset` en los resúmenes que llenan su tarjeta)
+- [x] X-05 · regla de selección (`selected`; en el calendario, `selected-day` en doble filete, porque borde verde + Moss Glow ya es «versión mínima»)
+- [x] X-06 · primitivas Card/SectionHeading/Notice/EmptyState
+- [x] X-02 · esqueletos de carga
+- [x] X-12 · confirmaciones con foco (importar y salir del asistente: `ConfirmDialog`; borrar y sugerencia: grupo en línea. La de la sugerencia, verificada solo en código)
+- [x] X-13 · toast sin botón en live region
+- [x] X-10 · atrás por historial
+- [x] I-01 · identidades compactas (opción «⋯»: 74 px por fila; un nombre de dos líneas llega a 102 px)
+- [x] I-02 · editar desde el detalle de identidad
+- [x] I-03 · crear identidad arriba
+- [x] I-04 · archivados accesibles (fijo en Hoy y en Identidades)
+- [x] R-02 · nota libre arriba
+- [x] R-03 · secciones vacías agrupadas (la nota pasa a 3 filas para que una semana tranquila quepa en 667 px)
+- [x] O-02 · restaurar copia sin salir del onboarding
+- [x] X-09 · alinear DESIGN.md (también `design-full.md` y `design.json`)
+
+### Lote 5
+- [x] T-05 · opciones en hoja inferior (`Sheet`; saltar y pausar plegados dentro; Escape, fondo y Cerrar devuelven el foco al «⋯»)
+- [x] DS-03 · un solo mapa de estado (el mapa de calor usa el del calendario; solo «saltado» es un punto, porque a ≤20 px el punteado se confunde con el discontinuo)
+- [x] DS-04 · sin `rounded` a secas
+- [x] DS-11 · tamaños de icono 16/20/24 (engranaje, accesos de Hoy y confeti a 24; la marca de 12 px del calendario es la excepción decorativa)
+- [x] DS-15 · 32 px entre secciones en todas las pantallas (solo el nivel de pantalla; el interior de las secciones no se ha barrido)
+- [x] DS-16 · tamaño `icon` en el botón

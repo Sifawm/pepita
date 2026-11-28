@@ -9,7 +9,7 @@ import { Button, buttonVariants } from '@/components/ui/button'
 // eslint-disable-next-line react-refresh/only-export-components -- the slot and its only consumer belong together
 export const HeaderSlot = createContext<HTMLElement | null>(null)
 
-/** Where "back" goes by route, like in any mobile app. With no destination, the screen is a root. */
+/** The route's parent: where "back" goes when nothing in the app is behind this screen. With no parent, the screen is a root. */
 function useRouteBack(): { to: string; label: string } | undefined {
   const { t } = useTranslation()
   const { pathname } = useLocation()
@@ -20,17 +20,19 @@ function useRouteBack(): { to: string; label: string } | undefined {
   return { to: destination[0], label: t('app.backTo', { destination: destination[1] }) }
 }
 
-const backClass = '-ml-3 min-w-11 px-0 text-primary'
+const backClass = '-ml-3 text-primary'
+
+/** Whether an entry of this app is behind the current one. The router keeps each entry's position in `history.state.idx`, also across a reload. */
+const canGoBack = () => (window.history.state?.idx ?? 0) > 0
 
 /**
  * "Back" to where the person really came from (the review, Today, the detail), not to the route's parent. Opened from
- * outside the app (a reload, a shared link), there's nothing in-app behind it: it goes to `fallback`. The router keeps
- * the entry's position in `history.state.idx`, also across a reload.
+ * outside the app (a shared link), there's nothing in-app behind it: it goes to `fallback`.
  */
 // eslint-disable-next-line react-refresh/only-export-components -- a hook that belongs with the header's "back"
 export function useBackToOrigin(fallback: string) {
   const navigate = useNavigate()
-  return () => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate(fallback, { replace: true }))
+  return () => (canGoBack() ? navigate(-1) : navigate(fallback, { replace: true }))
 }
 
 /** "Step n of m" with a thin bar: how far along a multi-step flow is, at a glance. */
@@ -56,6 +58,7 @@ export function ScreenHeader({ title, id, onBack, action }: { title: string; id?
   const { t } = useTranslation()
   const slot = useContext(HeaderSlot)
   const routeBack = useRouteBack()
+  const navigate = useNavigate()
   const heading = useRef<HTMLHeadingElement>(null)
   const { key } = useLocation()
   useEffect(() => {
@@ -71,12 +74,23 @@ export function ScreenHeader({ title, id, onBack, action }: { title: string; id?
   return createPortal(
     <>
       {onBack ? (
-        <Button type="button" variant="ghost" aria-label={t('wizard.back')} onClick={onBack} className={backClass}>
+        <Button type="button" variant="ghost" size="icon" aria-label={t('wizard.back')} onClick={onBack} className={backClass}>
           <ChevronLeft aria-hidden className="size-6" />
         </Button>
       ) : (
         routeBack && (
-          <Link to={routeBack.to} aria-label={routeBack.label} className={buttonVariants({ variant: 'ghost', className: backClass })}>
+          // Back through the history when the app is behind (identity → habit → back is the identity; the review keeps its
+          // week): it can be any screen, so it's just "Back". The link stays for the case with nothing behind.
+          <Link
+            to={routeBack.to}
+            aria-label={canGoBack() ? t('wizard.back') : routeBack.label}
+            onClick={(e) => {
+              if (!canGoBack()) return
+              e.preventDefault()
+              void navigate(-1)
+            }}
+            className={buttonVariants({ variant: 'ghost', size: 'icon', className: backClass })}
+          >
             <ChevronLeft aria-hidden className="size-6" />
           </Link>
         )

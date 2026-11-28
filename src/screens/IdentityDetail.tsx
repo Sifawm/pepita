@@ -1,18 +1,26 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarDays, Check, Pencil } from 'lucide-react'
+import { Archive, ArchiveRestore, CalendarDays, Check, Pencil } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { SeriesChart } from '@/components/SeriesChart'
-import { buttonVariants } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
+import { RenameIdentity } from '@/screens/Identities'
 import { db, useSettings } from '@/db'
 import { logicalDay, MILESTONES, summarizeIdentities } from '@/domain'
-import { cn, formatDay, identityName } from '@/lib/utils'
+import { cn, focusById, formatDay, identityName } from '@/lib/utils'
 import { ScreenHeader } from '@/components/ScreenHeader'
+import { ScreenSkeleton } from '@/components/ui/skeleton'
+import { SectionHeading } from '@/components/ui/section-heading'
+import { cardVariants } from '@/components/ui/card'
+import { EmptyState } from '@/components/ui/empty-state'
 
-/** An identity's detail: accumulated votes curve, milestones and its habits. */
+/** An identity's detail: accumulated votes curve, milestones and its habits. Editing (rename, archive) lives in the header. */
 export default function IdentityDetailScreen() {
   const { t, i18n } = useTranslation()
   const { id = '' } = useParams()
+  const [editing, setEditing] = useState(false)
   const settings = useSettings()
   const data = useLiveQuery(async () => {
     const identity = await db.identities.get(id)
@@ -21,7 +29,7 @@ export default function IdentityDetailScreen() {
     return { identity, habits, logs }
   }, [id])
 
-  if (!data || !settings) return null
+  if (!data || !settings) return <ScreenSkeleton />
   const { identity, habits } = data
   if (!identity)
     return (
@@ -36,18 +44,48 @@ export default function IdentityDetailScreen() {
   const next = MILESTONES.find((m) => m > summary.votes)
   const sorted = [...habits].sort((a, b) => Number(a.archived) - Number(b.archived) || a.order - b.order)
   const long = { day: 'numeric', month: 'long', year: 'numeric' } as const
+  const closeEditing = () => (setEditing(false), focusById('edit-identity'))
+  const toggleArchived = async () => (await db.identities.update(identity.id, { archived: !identity.archived }), closeEditing())
 
   return (
     <div className="space-y-8">
-      <header className="space-y-1">
-        <ScreenHeader title={identityName(identity, t)} />
+      <header className="space-y-3">
+        <ScreenHeader
+          title={identityName(identity, t)}
+          action={
+            <Button
+              id="edit-identity"
+              variant="ghost"
+              size="icon"
+              className="text-primary"
+              aria-label={t('identities.edit')}
+              aria-expanded={editing}
+              onClick={() => setEditing(!editing)}
+            >
+              <Pencil aria-hidden />
+            </Button>
+          }
+        />
         <p className="text-lg font-semibold text-primary">{t('identities.votes', { count: summary.votes })}</p>
+        <Notice className="font-normal text-muted-foreground">{identity.archived && t('identityDetail.archivedNotice')}</Notice>
+        {/* Its edits, in place: the same rename as in the list, and archiving ("General" can't: habits without an identity go there). */}
+        {editing && (
+          <div className="space-y-2">
+            <RenameIdentity identity={identity} onDone={closeEditing} />
+            {!identity.isGeneral && (
+              <Button variant="secondary" className="w-full" onClick={toggleArchived}>
+                {identity.archived ? <ArchiveRestore aria-hidden /> : <Archive aria-hidden />}
+                {t(identity.archived ? 'identities.restore' : 'identities.archive')}
+              </Button>
+            )}
+          </div>
+        )}
       </header>
 
       <section aria-labelledby="curve" className="space-y-3">
-        <h2 id="curve" className="text-xl font-bold">
+        <SectionHeading id="curve">
           {t('identityDetail.curve')}
-        </h2>
+        </SectionHeading>
         {summary.series.length ? (
           <SeriesChart
             points={summary.series.map((p) => ({ day: p.day, value: p.votes }))}
@@ -59,14 +97,14 @@ export default function IdentityDetailScreen() {
             columns={[t('identityDetail.dayColumn'), t('identityDetail.votesColumn')]}
           />
         ) : (
-          <p className="text-muted-foreground">{t('identityDetail.noVotes')}</p>
+          <EmptyState>{t('identityDetail.noVotes')}</EmptyState>
         )}
       </section>
 
       <section aria-labelledby="milestones" className="space-y-3">
-        <h2 id="milestones" className="text-xl font-bold">
+        <SectionHeading id="milestones">
           {t('milestones.title')}
-        </h2>
+        </SectionHeading>
         {summary.milestones.length > 0 && (
           <ul className="space-y-2">
             {summary.milestones.map((m) => (
@@ -81,15 +119,15 @@ export default function IdentityDetailScreen() {
       </section>
 
       <section aria-labelledby="habits" className="space-y-3">
-        <h2 id="habits" className="text-xl font-bold">
+        <SectionHeading id="habits">
           {t('identityDetail.habits')}
-        </h2>
+        </SectionHeading>
         {sorted.length === 0 ? (
-          <p className="text-muted-foreground">{t('identityDetail.noHabits')}</p>
+          <EmptyState>{t('identityDetail.noHabits')}</EmptyState>
         ) : (
           <ul className="space-y-3">
             {sorted.map((h) => (
-              <li key={h.id} className="space-y-1 rounded-lg border bg-card p-4">
+              <li key={h.id} className={cardVariants({ className: 'space-y-1' })}>
                 <p className="text-lg font-semibold break-words">
                   {h.name}
                   {h.archived && <span className="ml-2 text-sm font-normal text-muted-foreground">{t('identityDetail.archived')}</span>}

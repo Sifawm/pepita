@@ -14,6 +14,9 @@ import { db, useSettings } from '@/db'
 import { buildToday, pendingDiagnoses, needsBackup, needsOnboarding, nextCutoff, summarizeIdentities, progressionSuggestions, type Log, type Time } from '@/domain'
 import { cn, formatDay, identityName } from '@/lib/utils'
 import { ScreenHeader } from '@/components/ScreenHeader'
+import { ScreenSkeleton } from '@/components/ui/skeleton'
+import { Card, cardVariants } from '@/components/ui/card'
+import { EmptyState } from '@/components/ui/empty-state'
 
 function UndoToast({ log, onRedo, onClose }: { log?: Log; onRedo: () => void; onClose: () => void }) {
   const { t } = useTranslation()
@@ -148,7 +151,7 @@ export default function TodayScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, settings, filterId, rollovers])
 
-  if (!data || !settings) return null
+  if (!data || !settings) return <ScreenSkeleton />
   // Nothing of their own yet: start with onboarding.
   if (!derived) return <Navigate to="/onboarding" replace />
   const { active, filter, today, summaries, diagnoses, suggestions, backup } = derived
@@ -158,11 +161,10 @@ export default function TodayScreen() {
   const n = (x: number) => x.toLocaleString(i18n.language)
   // What waits folded below the habits: suggestions, the backup reminder and the global pause. Diagnoses don't: they're the method's intervention.
   const more = suggestions.length > 0 || backup || !!today.globalPause
-  const hasArchived = data.habits.some((h) => h.archived)
 
   return (
     // Bottom room for the "+1 vote" toast: it never covers the last link.
-    <div className="space-y-6 pb-20">
+    <div className="space-y-8 pb-20">
       <ScreenHeader title={`${t('today.title')}, ${headingDate}`} />
       <header>
         {/* Not a live region: the "+1 vote" toast already announces each check-in. The big number is today's, the one a tap moves;
@@ -206,8 +208,8 @@ export default function TodayScreen() {
                     aria-pressed={selected}
                     onClick={() => setParams(i ? { identity: i.id } : {}, { replace: true })}
                     className={cn(
-                      'inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 py-2 text-left text-sm font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-ring',
-                      selected ? 'border-foreground bg-secondary text-foreground' : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground',
+                      'inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 py-2 text-left text-sm font-semibold outline-none focus-visible:focus-ring',
+                      selected ? 'selected text-foreground' : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground',
                     )}
                   >
                     {selected && <Check aria-hidden className="size-4 shrink-0" />}
@@ -219,13 +221,18 @@ export default function TodayScreen() {
           ))}
 
         {today.habits.length === 0 ? (
-          <div className="space-y-3 rounded-lg border bg-card p-6 text-center">
-            <p className="text-muted-foreground">{t(filter ? 'identities.filterEmpty' : 'today.empty')}</p>
-            <Link to={filter ? `/new?identity=${filter.id}` : '/new'} className={cn(buttonVariants({ variant: 'secondary' }), 'w-full')}>
-              <Plus aria-hidden />
-              {t('today.new')}
-            </Link>
-          </div>
+          <Card className="p-6 text-center">
+            <EmptyState
+              action={
+                <Link to={filter ? `/new?identity=${filter.id}` : '/new'} className={cn(buttonVariants({ variant: 'secondary' }), 'w-full')}>
+                  <Plus aria-hidden />
+                  {t('today.new')}
+                </Link>
+              }
+            >
+              {t(filter ? 'identities.filterEmpty' : 'today.empty')}
+            </EmptyState>
+          </Card>
         ) : (
           <ul className="space-y-3">
             {today.habits.map((card) => (
@@ -255,8 +262,8 @@ export default function TodayScreen() {
       </section>
 
       {(more || notesOpen) && (
-        <details open={notesOpen} onToggle={(e) => setNotesOpen(e.currentTarget.open)} className="group rounded-lg border">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-4 py-2 font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+        <details open={notesOpen} onToggle={(e) => setNotesOpen(e.currentTarget.open)} className={cardVariants({ padding: 'none', className: 'group' })}>
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-4 py-2 font-semibold outline-none focus-visible:focus-ring-inset [&::-webkit-details-marker]:hidden">
             <Sparkles aria-hidden className="size-5 shrink-0 text-primary" />
             <span className="flex-1">{t('today.more')}</span>
             <ChevronDown aria-hidden className="size-5 shrink-0 text-muted-foreground motion-safe:transition-transform group-open:rotate-180" />
@@ -287,30 +294,29 @@ export default function TodayScreen() {
             <Plus aria-hidden />
             {t('today.new')}
           </Link>
-          <div className={cn('grid gap-3', hasArchived ? 'grid-cols-3' : 'grid-cols-2')}>
+          {/* Always the same three: a destination that comes and goes with the data can't be learned. */}
+          <div className="grid grid-cols-3 gap-3">
             <Link
               to="/identities"
               className={cn(buttonVariants({ variant: 'ghost' }), 'flex h-auto flex-col gap-1 py-2.5')}
             >
-              <Users aria-hidden className="size-5" />
+              <Users aria-hidden className="size-6" />
               <span className="text-xs">{t('identities.title')}</span>
             </Link>
             <Link
               to="/review"
               className={cn(buttonVariants({ variant: 'ghost' }), 'flex h-auto flex-col gap-1 py-2.5')}
             >
-              <NotebookPen aria-hidden className="size-5" />
+              <NotebookPen aria-hidden className="size-6" />
               <span className="text-xs">{t('review.title')}</span>
             </Link>
-            {hasArchived && (
-              <Link
-                to="/archived"
-                className={cn(buttonVariants({ variant: 'ghost' }), 'flex h-auto flex-col gap-1 py-2.5')}
-              >
-                <Archive aria-hidden className="size-5" />
-                <span className="text-xs">{t('archived.title')}</span>
-              </Link>
-            )}
+            <Link
+              to="/archived"
+              className={cn(buttonVariants({ variant: 'ghost' }), 'flex h-auto flex-col gap-1 py-2.5')}
+            >
+              <Archive aria-hidden className="size-6" />
+              <span className="text-xs">{t('archived.title')}</span>
+            </Link>
           </div>
         </div>
       )}

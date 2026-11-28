@@ -38,14 +38,18 @@ import {
 } from '@/domain'
 import { cn, focusById, formatDay } from '@/lib/utils'
 import { ScreenHeader } from '@/components/ScreenHeader'
+import { ScreenSkeleton } from '@/components/ui/skeleton'
+import { SectionHeading } from '@/components/ui/section-heading'
+import { Notice } from '@/components/ui/notice'
+import { Card, cardVariants } from '@/components/ui/card'
 
 const toDate = (day: Day) => {
   const [y, m, d] = day.split('-').map(Number)
   return new Date(y, m - 1, d)
 }
 
-// Shape, on top of color (WCAG 1.4.1): filled = full, light = minimum, dashed = not done,
-// dotted = skipped, borderless gray = paused.
+// The one look per status, in the calendar and the heatmap (on a cell with a 2px border). Shape, on top of color
+// (WCAG 1.4.1): filled = full, light with a green edge = minimum, dashed = not done, dotted = skipped, hatched = paused.
 const STYLE: Record<PeriodStatus, string> = {
   done_full: 'border-primary bg-primary text-primary-foreground',
   done_minimum: 'border-primary bg-accent',
@@ -53,7 +57,7 @@ const STYLE: Record<PeriodStatus, string> = {
   in_progress: 'border-input',
   not_scheduled: 'border-transparent text-muted-foreground',
   skipped: 'border-dotted border-input text-muted-foreground',
-  // Hatched, like the heatmap: a pause is a shape, not only a tint.
+  // Hatched: a pause is a shape, not only a tint.
   paused: 'border-transparent bg-[repeating-linear-gradient(135deg,var(--input)_0_1px,transparent_1px_6px)] text-muted-foreground',
 }
 
@@ -75,7 +79,7 @@ export default function HabitDetailScreen() {
     [id],
   )
 
-  if (!data || !settings) return null
+  if (!data || !settings) return <ScreenSkeleton />
   if (!data.habit)
     return (
       <>
@@ -95,7 +99,7 @@ export default function HabitDetailScreen() {
         <ScreenHeader
           title={data.habit.name}
           action={
-            <Link to={`/habit/${id}/edit`} aria-label={t('wizard.edit')} className={buttonVariants({ variant: 'ghost', className: 'min-w-11 shrink-0 px-0 text-primary' })}>
+            <Link to={`/habit/${id}/edit`} aria-label={t('wizard.edit')} className={buttonVariants({ variant: 'ghost', size: 'icon', className: 'text-primary' })}>
               <Pencil aria-hidden />
             </Link>
           }
@@ -113,11 +117,11 @@ export default function HabitDetailScreen() {
       )}
       <Calendar habit={data.habit} logs={data.logs} settings={settings} />
       {/* Context, read now and then: folded so the calendar is the only grid of days on screen. */}
-      <details className="group rounded-lg border bg-card">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-4 py-2 outline-none focus-visible:ring-[3px] focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-          <h2 className="flex-1 text-xl font-bold">
+      <details className={cardVariants({ padding: 'none', className: 'group' })}>
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-4 py-2 outline-none focus-visible:focus-ring-inset [&::-webkit-details-marker]:hidden">
+          <SectionHeading className="flex-1">
             {t('habitDetail.progress')}
-          </h2>
+          </SectionHeading>
           <ChevronDown aria-hidden className="size-5 shrink-0 text-muted-foreground motion-safe:transition-transform group-open:rotate-180" />
         </summary>
         <div className="space-y-8 px-4 pt-2 pb-4">
@@ -163,17 +167,11 @@ function Strength({ evaluation: { strength }, today }: { evaluation: HabitEvalua
 
 const HEATMAP_WEEKS = 26
 
-// Small cells, each state with a shape and not only a tint (like the calendar): filled = full,
-// outlined and light = minimum, dashed border = not done, a centered dot = skipped, hatched = paused.
-// A dotted border for skipped would read as the dashed one at this size. The legend with the day count is the text alternative.
+// The heatmap's cells are at most 20px: a dotted border would read as the dashed one there, so a skipped day is a centered
+// dot instead. Everything else is the calendar's look. The legend with the day count is the text alternative.
 const CELL: Record<PeriodStatus, string> = {
-  done_full: 'bg-primary',
-  done_minimum: 'border-2 border-primary bg-primary/30',
-  failed: 'border border-dashed border-muted-foreground',
-  in_progress: 'border border-input',
-  not_scheduled: '',
-  skipped: 'bg-[radial-gradient(circle,var(--muted-foreground)_25%,transparent_30%)]',
-  paused: 'bg-[repeating-linear-gradient(135deg,var(--muted-foreground)_0_1px,transparent_1px_4px)]',
+  ...STYLE,
+  skipped: 'border-transparent bg-[radial-gradient(circle,var(--muted-foreground)_25%,transparent_30%)]',
 }
 
 function Heatmap({ habit, logs, now, settings }: { habit: Habit; logs: Log[]; now: Date; settings: Settings }) {
@@ -192,13 +190,13 @@ function Heatmap({ habit, logs, now, settings }: { habit: Habit; logs: Log[]; no
       </p>
       <div aria-hidden className="grid grid-flow-col grid-rows-7 gap-0.5" style={{ gridTemplateColumns: `repeat(${map.days.length / 7}, minmax(0, 1.25rem))` }}>
         {map.days.map((d) => (
-          <span key={d.day} className={cn('aspect-square rounded-sm', d.status && CELL[d.status])} />
+          <span key={d.day} className={cn('aspect-square rounded-sm border-2 border-transparent', d.status && CELL[d.status])} />
         ))}
       </div>
       <ul aria-label={t('habit.legend')} className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
         {statuses.map((s) => (
           <li key={s} className="flex items-center gap-2">
-            <span aria-hidden className={cn('size-4 rounded-sm', CELL[s])} />
+            <span aria-hidden className={cn('size-4 rounded-sm border-2', CELL[s])} />
             {statusName(s)} · {t('habitDetail.days', { count: map.days.filter((d) => d.status === s).length })}
           </li>
         ))}
@@ -248,17 +246,17 @@ function Calendar({ habit, logs, settings }: { habit: Habit; logs: Log[]; settin
       <div className="flex items-center justify-between gap-2">
         <Button
           variant="ghost"
-          className="min-w-11 px-0"
+          size="icon"
           aria-label={t('habit.previousMonth')}
           disabled={calendar.start <= habit.startDate}
           onClick={() => setMonth(addDays(calendar.start, -1))}
         >
           <ChevronLeft aria-hidden />
         </Button>
-        <h2 id="calendar" className="min-w-0 text-center text-xl font-bold break-words first-letter:uppercase" aria-live="polite">
+        <SectionHeading id="calendar" className="min-w-0 text-center break-words first-letter:uppercase" aria-live="polite">
           {toDate(calendar.start).toLocaleDateString(i18n.language, { month: 'long', year: 'numeric' })}
-        </h2>
-        <Button variant="ghost" className="min-w-11 px-0" aria-label={t('habit.nextMonth')} disabled={calendar.end >= today} onClick={() => setMonth(addDays(calendar.end, 1))}>
+        </SectionHeading>
+        <Button variant="ghost" size="icon" aria-label={t('habit.nextMonth')} disabled={calendar.end >= today} onClick={() => setMonth(addDays(calendar.end, 1))}>
           <ChevronRight aria-hidden />
         </Button>
       </div>
@@ -290,12 +288,13 @@ function Calendar({ habit, logs, settings }: { habit: Habit; logs: Log[]; settin
               onClick={() => setSelected(d.day)}
               className={cn(
                 'relative flex min-h-11 flex-col items-center justify-center rounded-md border-2 font-semibold outline-none',
-                'focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-                d.status && STYLE[d.status],
-                d.day === day?.day && 'ring-2 ring-foreground ring-offset-2 ring-offset-background',
+                'focus-visible:focus-ring',
+                // The selected day trades its status look for the selection: the panel below names its status, the check stays.
+                d.day === day?.day ? 'selected-day' : d.status && STYLE[d.status],
               )}
             >
               <span aria-hidden>{dayNumber}</span>
+              {/* Under 16px on purpose: a decorative mark inside a 44px day whose label already says it. */}
               {d.logs.some(isVote) && <Check aria-hidden className="size-3" />}
             </button>
           )
@@ -306,7 +305,7 @@ function Calendar({ habit, logs, settings }: { habit: Habit; logs: Log[]; settin
 
       {/* Read once, so folded and below the editor: the grid and the selected day fit on one screen. The cells already pair color with shape. */}
       <details className="text-sm">
-        <summary className="flex min-h-11 cursor-pointer items-center rounded-md px-1 font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-ring">
+        <summary className="flex min-h-11 cursor-pointer items-center rounded-md px-1 font-semibold outline-none focus-visible:focus-ring">
           {t('habit.legendToggle')}
         </summary>
         <p className="pt-2 text-muted-foreground">{t('habit.help')}</p>
@@ -315,7 +314,7 @@ function Calendar({ habit, logs, settings }: { habit: Habit; logs: Log[]; settin
             .filter((s) => habit.type !== 'avoid' || s !== 'done_minimum')
             .map((s) => (
               <li key={s} className="flex items-center gap-2">
-                <span aria-hidden className={cn('size-5 rounded border-2', STYLE[s])} />
+                <span aria-hidden className={cn('size-5 rounded-sm border-2', STYLE[s])} />
                 {statusName(s)}
               </li>
             ))}
@@ -355,7 +354,7 @@ function EditDay({
   const skippable = day.status === 'failed' || day.status === 'in_progress'
 
   return (
-    <div className="space-y-3 rounded-lg border bg-card p-4">
+    <Card className="space-y-3">
       <h3 id="day-title" tabIndex={-1} className="text-lg font-semibold outline-none first-letter:uppercase">
         {title}
       </h3>
@@ -382,7 +381,7 @@ function EditDay({
                   <Button
                     id={`log-menu-${l.id}`}
                     variant="ghost"
-                    className="min-w-11 px-0"
+                    size="icon"
                     aria-label={t('habit.logOptions')}
                     aria-describedby={`log-${l.id}`}
                     aria-expanded={menuFor === l.id}
@@ -438,7 +437,7 @@ function EditDay({
         </Button>
       )}
       {day.status === 'failed' && day.period && <NoteFailure habitId={habit.id} period={day.period} />}
-    </div>
+    </Card>
   )
 }
 
@@ -450,7 +449,7 @@ function NoteFailure({ habitId, period }: { habitId: string; period: Day }) {
 }
 
 const lawOption =
-  'flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-md border px-3 py-2 has-[:checked]:border-primary has-[:checked]:bg-accent has-[:checked]:font-bold has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring'
+  'flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-md border px-3 py-2 has-[:checked]:selected has-[:checked]:font-bold has-[:focus-visible]:focus-ring'
 
 function FailureForm({ habitId, period, existing }: { habitId: string; period: Day; existing?: FailureNote }) {
   const { t } = useTranslation()
@@ -496,9 +495,7 @@ function FailureForm({ habitId, period, existing }: { habitId: string; period: D
       <Button type="submit" variant="secondary">
         {t('recovery.save')}
       </Button>
-      <p aria-live="polite" className="text-sm font-semibold text-primary">
-        {saved && t('recovery.saved')}
-      </p>
+      <Notice>{saved && t('recovery.saved')}</Notice>
     </form>
   )
 }

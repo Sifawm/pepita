@@ -5,7 +5,8 @@
     "backTo": "Back to {{destination}}",
     "notFound": "I can't find this page.",
     "notFoundHelp": "Maybe the link is old or has a typo.",
-    "goToday": "Go to Today"
+    "goToday": "Go to Today",
+    "close": "Close"
   },
   "failure": {
     "save": "That didn't save. Try again in a moment.",
@@ -30,7 +31,7 @@
     "language": {
       "title": "Hi! I'm Pepita. Which language shall we use?",
       "help": "I'm suggesting your browser's language; you can change it any time. No accounts: everything stays on this device.",
-      "backup": "Have a backup? Restore it in Settings"
+      "backup": "Have a backup? Restore it here"
     },
     "identity": {
       "title": "Who do you want to be?",
@@ -91,7 +92,9 @@
     "votesTodayFor_one": "vote today · {{identity}}",
     "votesTodayFor_other": "votes today · {{identity}}",
     "removed": "Check-in removed",
-    "redo": "Redo"
+    "redo": "Redo",
+    "sheetLog": "Log",
+    "sheetOrganize": "Organize"
   },
   "new": {
     "title": "New habit",
@@ -125,7 +128,8 @@
     "forHabit": "Who are you voting for with this habit?",
     "filter": "Show habits for",
     "filterEmpty": "No habits for this identity today. You can add one if you like.",
-    "allShort": "All"
+    "allShort": "All",
+    "edit": "Edit identity"
   },
   "frequency": {
     "title": "How often?",
@@ -431,7 +435,8 @@
     "calendar": "Calendar",
     "edit": "Edit",
     "notFound": "I can't find this identity.",
-    "notFoundHelp": "Maybe it came from an older backup."
+    "notFoundHelp": "Maybe it came from an older backup.",
+    "archivedNotice": "It's archived: its habits stay out of Today until you bring it back."
   },
   "milestones": {
     "title": "Milestones",
@@ -646,7 +651,8 @@
       "button": "Print",
       "report": "Pepita review",
       "status": "Votes and notes for the period. Everything else, as it stands on {{date}}."
-    }
+    },
+    "quiet": "Nothing else this week."
   },
   "validation": {
     "required": "Fill this in to continue.",

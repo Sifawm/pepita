@@ -7,6 +7,7 @@ import { SaveFailure } from '@/components/Failures'
 import { Notifications } from '@/components/Reminders'
 import { HeaderSlot, ScreenHeader } from '@/components/ScreenHeader'
 import { buttonVariants } from '@/components/ui/button'
+import { ScreenSkeleton } from '@/components/ui/skeleton'
 import { db, readSettings, reconcileStoredDiagnoses, useSettings } from '@/db'
 import { nextCutoff } from '@/domain'
 import TodayScreen from '@/screens/Today'
@@ -92,8 +93,9 @@ function Header({ onSlot }: { onSlot: (slot: HTMLElement | null) => void }) {
       {/* Each screen fills this with `ScreenHeader`: its title and "back". */}
       <div ref={onSlot} className="flex min-w-0 items-center gap-1" />
       {pathname !== '/settings' && (
-        <Link to="/settings" aria-label={t('settings.title')} className={buttonVariants({ variant: 'ghost', className: 'min-w-11 px-0' })}>
-          <Settings aria-hidden />
+        <Link to="/settings" aria-label={t('settings.title')} className={buttonVariants({ variant: 'ghost', size: 'icon' })}>
+          {/* Navigation, like "back": 24px. */}
+          <Settings aria-hidden className="size-6" />
         </Link>
       )}
     </header>
@@ -124,7 +126,7 @@ function Layout() {
         <div className="mx-auto max-w-md px-4 pt-[env(safe-area-inset-top)] pb-[calc(2.5rem+env(safe-area-inset-bottom))] print:max-w-none print:p-0">
           <Header onSlot={setSlot} />
           <main id="main" tabIndex={-1} className="outline-none">
-            <Suspense fallback={null}>
+            <Suspense fallback={<ScreenSkeleton />}>
               <Outlet />
             </Suspense>
           </main>

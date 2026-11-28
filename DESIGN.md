@@ -159,6 +159,7 @@ Don't:
 - Don't break the single column into a desktop grid.
 Do:
 - Do keep every tap target at least 44px and every focus ring visible (3px Cricket Green).
+- Do mark what's selected with a 2px Cricket Green edge on Moss Glow; a ring only ever means focus.
 - Do pair every state color with a second signal: border weight, dashed border, an icon or a sentence.
 - Do keep Cricket Green for done, recovery, the primary action and focus (The One Voice Rule).
 - Do use theme tokens for every color so light, dark and print stay correct; charts take `currentColor` from Cricket Green.

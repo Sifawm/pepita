@@ -12,6 +12,10 @@ import { db, saveWeeklyNote, useSettings } from '@/db'
 import { logicalDay, review, addDays, type MethodField, type Habit, type Review } from '@/domain'
 import { cn, formatDay, identityName } from '@/lib/utils'
 import { ScreenHeader } from '@/components/ScreenHeader'
+import { ScreenSkeleton } from '@/components/ui/skeleton'
+import { SectionHeading } from '@/components/ui/section-heading'
+import { Notice } from '@/components/ui/notice'
+import { cardVariants } from '@/components/ui/card'
 
 const SECTIONS = ['votes', 'recovery', 'diagnoses', 'failures', 'suggestions', 'fields', 'note'] as const
 type Section = (typeof SECTIONS)[number]
@@ -22,7 +26,7 @@ const stepFor = (field: MethodField, habit: Habit) => (field === 'minimumVersion
 const isDay = (s: string | null): s is string => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s))
 
 const linkClass =
-  'inline-flex min-h-11 items-center rounded-md font-semibold text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring'
+  'inline-flex min-h-11 items-center rounded-md font-semibold text-primary underline-offset-4 outline-none hover:underline focus-visible:focus-ring'
 
 /**
  * Weekly review: the week (Monday to Sunday) in the URL (`?week=`), its free-form note and a
@@ -46,7 +50,7 @@ export default function WeeklyReviewScreen() {
   })
   const [printing, setPrinting] = useState<{ start?: string; end?: string; sections: Section[] }>({ sections: [...SECTIONS] })
 
-  if (!data || !settings) return null
+  if (!data || !settings) return <ScreenSkeleton />
   const now = new Date()
   const today = logicalDay(now, settings.dayCutoff)
   const week = review({ ...data, start: isDay(params.get('week')) ? params.get('week')! : today, now, settings })
@@ -68,26 +72,27 @@ export default function WeeklyReviewScreen() {
         </header>
 
         <nav aria-label={t('review.weeks')} className="flex items-center justify-between gap-2">
-          <Button variant="ghost" className="min-w-11 px-0" aria-label={t('review.previous')} onClick={() => goTo(addDays(week.start, -7))}>
+          <Button variant="ghost" size="icon" aria-label={t('review.previous')} onClick={() => goTo(addDays(week.start, -7))}>
             <ChevronLeft aria-hidden />
           </Button>
           <p className="min-w-0 text-center font-semibold break-words" aria-live="polite">
             {t('review.week', { from: formatDay(week.start, i18n.language), until: formatDay(week.end, i18n.language, long) })}
           </p>
-          <Button variant="ghost" className="min-w-11 px-0" aria-label={t('review.next')} disabled={isCurrent} onClick={() => goTo(addDays(week.start, 7))}>
+          <Button variant="ghost" size="icon" aria-label={t('review.next')} disabled={isCurrent} onClick={() => goTo(addDays(week.start, 7))}>
             <ChevronRight aria-hidden />
           </Button>
         </nav>
 
-        <ReviewContent r={week} sections={SECTIONS} />
-
+        {/* Look at the votes, then write: the note comes right after them, not after the whole report. */}
+        <ReviewContent r={week} sections={['votes']} />
         <WeeklyNote key={week.start} week={week.start} initial={note} />
+        <ReviewContent r={week} sections={SECTIONS.filter((s) => s !== 'votes' && s !== 'note')} quiet />
 
         {/* Used once in a while: folded, so it doesn't fill every weekly visit. Its choices live above, so folding keeps them. */}
-        <details className="group rounded-lg border bg-card">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-4 py-2 outline-none focus-visible:ring-[3px] focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+        <details className={cardVariants({ padding: 'none', className: 'group' })}>
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-4 py-2 outline-none focus-visible:focus-ring-inset [&::-webkit-details-marker]:hidden">
             <Printer aria-hidden className="size-5 shrink-0 text-primary" />
-            <h2 className="flex-1 text-xl font-bold">{t('review.print.title')}</h2>
+            <SectionHeading className="flex-1">{t('review.print.title')}</SectionHeading>
             <ChevronDown aria-hidden className="size-5 shrink-0 text-muted-foreground motion-safe:transition-transform group-open:rotate-180" />
           </summary>
           <div className="space-y-4 border-t p-4">
@@ -142,9 +147,22 @@ export default function WeeklyReviewScreen() {
   )
 }
 
-/** A review's sections. On `paper`, text without links and the notes of all its weeks. */
-function ReviewContent({ r, sections, paper = false }: { r: Review; sections: readonly Section[]; paper?: boolean }) {
+/**
+ * A review's sections. On `paper`, text without links and the notes of all its weeks, every section kept. `quiet`: the
+ * empty sections go, and one line says there's nothing else, so a calm week reads as calm instead of as a list of blanks.
+ */
+function ReviewContent({ r, sections, paper = false, quiet = false }: { r: Review; sections: readonly Section[]; paper?: boolean; quiet?: boolean }) {
   const { t, i18n } = useTranslation()
+  const empty: Record<Section, boolean> = {
+    votes: r.votes.every((v) => v.votes === 0),
+    recovery: r.recovering.length === 0,
+    diagnoses: r.diagnoses.length === 0,
+    failures: r.failures.length === 0,
+    suggestions: r.suggestions.length === 0,
+    fields: r.emptyFields.length === 0,
+    note: r.notes.length === 0,
+  }
+  const silent = quiet ? sections.filter((s) => empty[s]) : []
   const habitLink = (h: Habit, text: ReactNode = h.name) =>
     paper ? (
       text
@@ -245,16 +263,23 @@ function ReviewContent({ r, sections, paper = false }: { r: Review; sections: re
       </List>
     ),
   }
-  return sections.map(
-    (s) =>
-      blocks[s] && (
+  return (
+    <>
+      {sections
+        .filter((s) => !silent.includes(s))
+        .map(
+          (s) =>
+            blocks[s] && (
         <section key={s} aria-labelledby={`${paper ? 'paper' : 'section'}-${s}`} className="space-y-3 print:break-inside-avoid">
-          <h2 id={`${paper ? 'paper' : 'section'}-${s}`} className="text-xl font-bold">
+          <SectionHeading id={`${paper ? 'paper' : 'section'}-${s}`}>
             {t(`review.${s}.title`)}
-          </h2>
+          </SectionHeading>
           {blocks[s]}
         </section>
-      ),
+            ),
+        )}
+      {silent.length > 0 && <p className="text-muted-foreground">{t('review.quiet')}</p>}
+    </>
   )
 }
 
@@ -277,16 +302,16 @@ function WeeklyNote({ week, initial }: { week: string; initial: string }) {
         setNotice(text.trim() ? 'review.note.saved' : 'review.note.deleted')
       }}
     >
-      <h2 className="text-xl font-bold">
+      <SectionHeading>
         <label htmlFor="week-note">{t('review.note.title')}</label>
-      </h2>
+      </SectionHeading>
       <p id="note-help" className="text-sm text-muted-foreground">
         {t('review.note.help')}
       </p>
       <Textarea
         id="week-note"
         aria-describedby="note-help"
-        rows={4}
+        rows={3}
         value={text}
         onChange={(e) => {
           setText(e.target.value)
@@ -296,9 +321,7 @@ function WeeklyNote({ week, initial }: { week: string; initial: string }) {
       <Button type="submit" variant="secondary">
         {t('review.note.save')}
       </Button>
-      <p role="status" className="text-sm text-muted-foreground empty:sr-only">
-        {notice && t(notice)}
-      </p>
+      <Notice>{notice && t(notice)}</Notice>
     </form>
   )
 }

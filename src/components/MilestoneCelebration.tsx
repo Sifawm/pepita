@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { SectionHeading } from '@/components/ui/section-heading'
 import { celebrateMilestones } from '@/db'
 import type { Identity, IdentitySummary } from '@/domain'
 import { identityName } from '@/lib/utils'
@@ -39,9 +40,9 @@ export function MilestoneCelebration({ summaries }: { summaries: IdentitySummary
       {milestone && (
         <div className="pointer-events-auto min-h-0 space-y-3 overflow-y-auto overscroll-contain rounded-xl border-2 border-primary bg-card p-5 text-card-foreground shadow-xl motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-75 motion-safe:duration-500">
           <div className="flex items-start gap-3">
-            <PartyPopper aria-hidden className="size-8 shrink-0 text-primary motion-safe:animate-in motion-safe:spin-in-45 motion-safe:duration-700" />
+            <PartyPopper aria-hidden className="size-6 shrink-0 text-primary motion-safe:animate-in motion-safe:spin-in-45 motion-safe:duration-700" />
             <div>
-              <p className="text-xl font-bold">{t('milestones.celebration', { count: milestone.thresholds.at(-1) })}</p>
+              <SectionHeading as="p">{t('milestones.celebration', { count: milestone.thresholds.at(-1) })}</SectionHeading>
               <p>{t('milestones.celebrationIdentity', { identity: identityName(milestone.identity, t) })}</p>
             </div>
           </div>

@@ -7,6 +7,7 @@ import { handDiagnosisNotice } from '@/components/DiagnosisCard'
 import { ExportIcsButton } from '@/components/Reminders'
 import { ScreenHeader, StepProgress, useBackToOrigin } from '@/components/ScreenHeader'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { ScreenSkeleton } from '@/components/ui/skeleton'
 import { db, useSettings } from '@/db'
 import { DIAGNOSIS_ACTIONS, DIAGNOSIS_PAUSE_DAYS, diagnosisPause, answerDiagnosis, isOpenDiagnosis, type DiagnosisAction, type Diagnosis, type Habit, type Law, type DiagnosisAnswer } from '@/domain'
 import { formatDay } from '@/lib/utils'
@@ -28,7 +29,7 @@ export default function DiagnosisScreen() {
   const [held, setHeld] = useState<{ habit: Habit; diagnosis: Diagnosis }>()
   if (!held && data?.habit && data.diagnosis) setHeld({ habit: data.habit, diagnosis: data.diagnosis })
   if (held) return <DiagnosisFlow {...held} />
-  if (!data) return null
+  if (!data) return <ScreenSkeleton />
   return <NothingPending />
 }
 
@@ -86,7 +87,7 @@ function DiagnosisFlow({ diagnosis, habit }: { diagnosis: Diagnosis; habit: Habi
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* From the actions, "back" returns to the causes, like a wizard's step. */}
       <ScreenHeader title={t('diagnosis.title', { name: habit.name })} onBack={law === undefined ? backToOrigin : () => (setLaw(undefined), setExported(false))} />
       <StepProgress n={law === undefined ? 1 : 2} total={2} />

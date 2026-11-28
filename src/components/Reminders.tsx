@@ -3,6 +3,8 @@ import { CalendarPlus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
+import { SectionHeading } from '@/components/ui/section-heading'
+import { Notice } from '@/components/ui/notice'
 import { db, saveSettings, readSettings, useSettings } from '@/db'
 import { todayReminders, icsReminders } from '@/domain'
 import { download, phraseTitle } from '@/lib/utils'
@@ -29,9 +31,7 @@ export function ExportIcsButton({ variant = 'secondary' }: { variant?: 'default'
         <CalendarPlus aria-hidden />
         {t('reminders.export')}
       </Button>
-      <p role="status" className="text-sm font-semibold text-primary">
-        {notice}
-      </p>
+      <Notice>{notice}</Notice>
     </div>
   )
 }
@@ -56,9 +56,9 @@ export function RemindersSection() {
 
   return (
     <section aria-labelledby="reminders-title" className="space-y-4">
-      <h2 id="reminders-title" className="text-xl font-bold">
+      <SectionHeading id="reminders-title">
         {t('reminders.title')}
-      </h2>
+      </SectionHeading>
       <p className="text-muted-foreground">{t('reminders.intro')}</p>
       <ExportIcsButton />
       <p className="text-sm text-muted-foreground">{t('reminders.exportHelp')}</p>

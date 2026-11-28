@@ -148,7 +148,7 @@ The current palette and type are a provisional adjusted shadcn/ui theme; a dedic
 - One centered column (448px max) on cream paper, 16px side gutters.
 - A single accent, Cricket Green, reserved for done, recovery, primary action and focus.
 - Flat surfaces separated by hairline borders; shadows only on floating celebrations.
-- Every interactive target at least 44px; focus is always a visible 3px ring.
+- Every interactive target at least 44px; focus is always a visible 3px ring, and only focus is a ring: selection is a green edge on Moss Glow.
 - State is never color alone: recovery adds a thicker border and a sentence, a relapse adds a dashed border.
 - Light and dark follow the system; print is always light.
 
@@ -165,7 +165,7 @@ A quiet, warm-neutral palette with one forest-green voice. Every token has a lig
 - **Ink Pine** (`ink-pine`): all primary text. A green-tinted near-black that keeps the palette in one family.
 - **Lichen Grey** (`lichen-grey`): secondary text (identity, period counters, dates, captions) and the text of done habits.
 - **Sage Wash** (`sage-wash`): secondary buttons.
-- **Moss Glow** (`moss-glow`): done-card fill, ghost-button hover, the global-pause notice.
+- **Moss Glow** (`moss-glow`): done-card fill, the fill of a selected option, chip or day, ghost-button hover, the global-pause notice.
 - **Oat Mist** (`oat-mist`): hover on undone habit cards; muted fills.
 - **Linen Line** (`linen-line`): every hairline border and divider.
 - **Pebble Stroke** (`pebble-stroke`): input borders and the empty check circle, darker than Linen Line so controls meet 3:1 non-text contrast.
@@ -186,9 +186,9 @@ A quiet, warm-neutral palette with one forest-green voice. Every token has a lig
 **Character:** One rounded humanist sans for everything. Its soft terminals carry the "kind" in kind conscience; hierarchy comes from size and weight, never from a second family.
 
 ### Hierarchy
-- **Vote numeral** (800, 3rem/1, tabular, -0.025em): Today's accumulated vote count in Cricket Green, followed by its sentence in Title. The only oversized type in the app.
+- **Vote numeral** (800, 3rem/1, tabular, -0.025em): the votes cast today (the number a tap moves) in Cricket Green, followed by its sentence in Title; the running total, which never goes down, is a caption below. The only oversized type in the app.
 - **Display** (700, 1.5rem/2rem): the screen title in the header (h1) and the printed report's title.
-- **Headline** (700, 1.25rem/1.75rem): section headings (h2) inside screens, onboarding step titles, diagnosis and milestone titles.
+- **Headline** (700, 1.25rem/1.75rem): section headings (h2) inside screens, onboarding step titles, diagnosis and milestone titles. Always through `SectionHeading` (`components/ui`), never the classes by hand.
 - **Title** (600, 1.125rem/1.75rem): habit names, the vote sentence, the celebration toast (at 700).
 - **Body** (400, 1rem/1.5rem): Pepita's sentences, intention phrases, minimum versions, form values. 16px minimum so iOS never zooms inputs.
 - **Label** (600, 0.875rem/1.25rem): form labels, notices, recovery suggestion. At 400 it is secondary metadata.
@@ -203,34 +203,35 @@ A single mobile column: `max-width: 448px`, centered, 16px horizontal padding, 4
 
 The header is a 56px row: back chevron and screen title on the left, settings on the right. Each screen fills it through a slot.
 
-Spacing runs on a 4px base. Screens stack sections at 24px (`xl`) or 32px (`2xl`) for long forms; lists of habit cards at 12px (`md`); inside a card, lines sit tight and controls keep 8px (`sm`) gaps. Secondary navigation (new habit, identities, weekly review, archived) sits at the bottom of Today as full-width stacked buttons.
+Spacing runs on a 4px base. Every screen stacks its sections at 32px (`2xl`; the printed report keeps 24px); lists of cards at 12px (`md`); inside a card, lines sit tight and controls keep 8px (`sm`) gaps. Secondary navigation sits at the bottom of Today: "New habit" full width, then one row of three shortcuts (identities, weekly review, archived habits), icon over label. Always the same three, whatever the data.
 
 **The Thumb Column Rule.** Everything lives in one reachable column. Card side actions stack vertically so the habit text keeps its width at 375px.
 
 ## Elevation & Depth
 
-Flat by default. Depth comes from tone (cream page, white card) and 1px Linen Line borders. Shadows appear only on elements that float above the page and disappear on their own: the "+1 vote" toast and the milestone celebration.
+Flat by default. Depth comes from tone (cream page, white card) and 1px Linen Line borders. Shadows appear only on elements that float above the page and go away: the "+1 vote" toast, the milestone celebration and the bottom sheet (with the toast's lift).
 
 ### Shadow Vocabulary
 - **Toast lift** (`box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)`): the bottom "+1 vote" celebration.
-- **Milestone lift** (`box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)`): the top milestone card.
+- **Milestone lift** (`box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)`): the milestone card, in the bottom floating stack.
 
 ### Named Rules
 **The Floating-Only Shadow Rule.** If it stays on the page, it has no shadow. Shadows mean "this is temporary and above everything".
 
 ## Shapes
 
-Gently rounded throughout, on a 12px base radius. Controls (buttons, inputs, selects) use 10px (`md`); cards, menus and inline forms use 12px (`lg`); the milestone card uses 16px (`xl`); check circles are full circles. Borders are 1px hairlines; state can thicken them to 2px (recovery, done circle, milestone) or dash them (relapsed day). No clipping, no custom silhouettes.
+Gently rounded throughout, on a 12px base radius. Controls (buttons, inputs, selects, calendar days) use 10px (`md`); cards, menus and inline forms use 12px (`lg`); the milestone card and the top of a bottom sheet use 16px (`xl`); small cells and swatches (heatmap, legends) use 8px (`sm`); chips, bars and check circles are full. Never a bare `rounded`. Borders are 1px hairlines; state can thicken them to 2px (recovery, done circle, milestone) or dash them (relapsed day). No clipping, no custom silhouettes.
 
 ## Components
 
 ### Buttons
 Tactile and calm: big enough to hit without looking, quiet at rest.
 - **Shape:** gently rounded (10px), minimum 44px tall, 16px horizontal padding, 8px icon gap, 20px icons.
+- **Icon sizes:** 16px inline with text, 20px inside controls, 24px for navigation (back, settings, Today's shortcuts) and celebrations. Nothing under 16px except a decorative mark whose element already says it in words (the check inside a calendar day).
 - **Primary:** Cricket Green fill with On Fill semibold text. One per view: the next step.
-- **Hover / Focus:** hover drops the fill to 90% opacity; focus shows a 3px Cricket Green ring offset 2px from the page. Disabled is 50% opacity.
+- **Hover / Focus:** hover drops the fill to 90% opacity; focus shows a 3px Cricket Green outline 2px away from the control. Disabled is 50% opacity.
 - **Secondary:** Sage Wash fill, Ink Pine text; hover at 80%. Used for alternatives and Today's "New habit".
-- **Ghost:** transparent, Moss Glow on hover. Icon buttons (back, settings, card actions) are ghost at 44×44; card actions add a hairline border.
+- **Ghost:** transparent, Moss Glow on hover. Icon buttons (back, settings, card actions) are ghost at 44×44 through the `icon` size, never by hand; card actions add a hairline border.
 - **Destructive:** Ember Red fill with On Fill text, the `destructive` variant. Only to confirm destroying data (deleting a habit); never for a failure. The button that leads to that confirmation (delete, restore a backup) is `destructive-ghost`: Ember Red text and 1px outline, no fill.
 
 ### Cards / Containers
@@ -238,33 +239,52 @@ Tactile and calm: big enough to hit without looking, quiet at rest.
 - **Background:** Card White on Paper Cream.
 - **Shadow Strategy:** none (see Elevation).
 - **Border:** 1px Linen Line.
-- **Internal Padding:** 16px for cards; 8–12px for inline menus and forms.
+- **Internal Padding:** 16px for cards; 12px for inline panels (a form or a note under a habit, a list row); 8px for a menu of full-width buttons; a folding card (`<details>`) pads its summary and body instead.
+- **In code:** `Card` / `cardVariants` (`components/ui/card`), never `rounded-lg border bg-card` by hand.
 
 ### Inputs / Fields
 - **Style:** Card White fill, 1px Pebble Stroke border, 10px radius, 44px tall, 8px × 12px padding, 16px text. Native `<select>`, date and time controls are styled the same and keep their system behavior (`color-scheme: light dark`).
-- **Focus:** 3px Cricket Green ring.
+- **Focus:** the same 3px Cricket Green ring as every control, 2px off the field.
 - **Error / Disabled:** Ember Red border via `aria-invalid`; disabled at 50% opacity.
 - **Labels:** always visible above the field, Label style.
 
 ### Navigation
-No tab bar. A compact header (back chevron in Cricket Green, screen title, settings gear) and full-width buttons at the bottom of Today: "New habit" secondary, the rest ghost. Today has no filled primary: the habit cards are its action. Back destinations follow the route, like a native mobile app.
+No tab bar. A compact header (back chevron in Cricket Green, screen title, an optional edit icon, settings gear) and, at the bottom of Today, "New habit" (secondary, full width) above a row of three ghost shortcuts with icon and label: identities, weekly review, archived habits. Today has no filled primary: the habit cards are its action. Back goes where the person came from (identity → habit → back is the identity; the review keeps its week); only when nothing in the app is behind (a shared link) does it fall back to the route's parent. Every detail screen edits its own object from the header: a habit's pencil opens its edit page, an identity's opens rename and archive in place.
 
 ### Habit Card (signature)
 The whole card is the button: **tap logs the minimum version, long press (500ms) the full one.** While holding, a Cricket Green ring draws over the circle's border (waits 120ms so taps never flash it, then linear to 500ms; retracts in 150ms on early release; it stays closed until the done state replaces it; with reduced motion the whole ring fades in over the same time instead of drawing). Done cards show no ring.
 - **Rest:** white card, 64px minimum, 16px padding, a 40px empty circle in Pebble Stroke, the habit name in Title, then the intention phrase (or, without one, the minimum version: never both), environment and reward in Lichen Grey, a Lichen Grey metadata line (identity · counter · status; the gesture hint only until 7 days with check-ins) and the streak caption (hidden at 0, no "best" while it is the best). The button is named by the habit alone; everything else is its description.
 - **Done:** Moss Glow fill, Cricket Green border, filled green circle with a check, text drops to Lichen Grey, and a 2px stroke draws through the name over 300ms (instant with reduced motion).
-- **Stable height:** done dims every line instead of removing it, so the list never jumps under the thumb. Removing a check-in (re-tap or menu) leaves a quiet "Check-in removed · Redo" line below the card until the next tap; Redo puts the same log back and returns focus to the card.
+- **Stable height:** done dims every line instead of removing it, so the list never jumps under the thumb. Removing a check-in (re-tap or menu) shows a quiet "Check-in removed · Redo" bar in the floating stack at the bottom for 5s (Escape dismisses it); Redo puts the same log back.
 - **Recovery:** 2px Cricket Green border plus a green "minimum version" suggestion line. Sorted to the top of Today.
 - **Avoid habits:** not tappable; a secondary "I slipped" button, and a dashed border once a relapse is logged.
-- **Side actions:** two stacked 44×44px bordered ghost buttons, fixed size at the card's top (they never stretch) (calendar, more options). "More options" opens an inline menu that duplicates every gesture as a button, the accessible alternative to the long press.
+- **Side actions:** two stacked 44×44px bordered ghost buttons, fixed size at the card's top (they never stretch) (calendar, more options). "More options" opens a bottom sheet titled with the habit that duplicates every gesture as a button, the accessible alternative to the long press: "Log" (minimum, full, note, undo) and "Organize" (edit, skip, pause). Skipping and pausing wait folded behind their own row; the list never moves under the sheet.
+
+### Bottom Sheet
+`Sheet` (`components/ui/sheet`): the native modal `<dialog>` docked to the bottom of the column, 16px top corners, at most 85% of the screen and scrolling inside, the safe-area inset below. Title on the left, a 44×44 "Close" on the right; Escape, the backdrop and "Close" all close it, and focus goes back to the button that opened it. Groups (`SheetGroup`) sit under a small Lichen Grey label. It floats, so it takes a shadow and slides up (motion-safe).
 
 ### Celebration Toast (signature)
-"+1 vote · [identity]" in a Cricket Green bar fixed to the bottom of the column, with an "Add note" secondary button. Fades, scales and slides in; leaves after 5s unless focused; Escape dismisses. The milestone celebration is its larger sibling, fixed just below the header so back and settings stay reachable: white card, 2px green border, party icon, 16px radius.
+"+1 vote · [identity]" in a Cricket Green bar fixed to the bottom of the column, with an "Add note" secondary button. Fades, scales and slides in; leaves after 5s unless focused; Escape dismisses. Only the sentence is a live region (announced once); the button sits outside it and opens the note editor, which takes focus. The milestone celebration is its larger sibling, in the same floating stack at the bottom, just above the toast, by the thumb and never over the header: white card, 2px green border, party icon, 16px radius.
+
+### Focus and Selection
+- **Focus** (`focus-ring`): a 3px Cricket Green outline 2px away from the control, identical on buttons, links, chips, fields and calendar days. An outline, so the gap is transparent on any surface and it survives forced colors. The one exception (`focus-ring-inset`): a summary that fills its folding card draws the ring inside.
+- **Selection** (`selected`): a 2px Cricket Green edge on Moss Glow, for a chosen radio card, chip or language. Never a ring and never ink: rings are focus.
+- **The calendar's selected day** (`selected-day`): the same pair as a double line (edge, a gap of Card White, a thin inner line), because a single green edge on Moss Glow already means "minimum version" there. It replaces the day's status look; the panel below names the status.
+
+### Feedback, Empty and Loading
+- **Notices** (`Notice`): the answer to an action ("Saved", "Moved to position 2") in Label, Cricket Green, as a `role="status"` that always exists and takes no room while empty. Screen-reader-only when the screen already shows the change.
+- **Empty states** (`EmptyState`): one muted sentence, plus the action that fills it when there is one.
+- **Loading** (`ScreenSkeleton`): while a screen's code or data loads, a title bar and two card outlines in Oat Mist, pulsing (static with reduced motion), shown after 150ms so fast loads don't flash. Never an empty viewport.
+
+### Confirmations
+- **Replacing all data or losing a draft:** a modal `ConfirmDialog` on the native `<dialog>` (focus trapped, Escape cancels, focus returns to the trigger), focus starting on the safe option. Its confirm button is `destructive` when data is destroyed.
+- **Deleting a habit, applying a suggestion:** in place, as a group named by its question, focus on Cancel, Escape cancels.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** keep every tap target at least 44px and every focus ring visible (3px Cricket Green).
+- **Do** keep every tap target at least 44px and every focus ring visible (3px Cricket Green, `focus-ring`).
+- **Do** mark what's selected with a 2px Cricket Green edge on Moss Glow (`selected`); a ring only ever means focus.
 - **Do** pair every state color with a second signal: border weight, dashed border, an icon or a sentence.
 - **Do** keep Cricket Green for done, recovery, the primary action and focus (The One Voice Rule).
 - **Do** use theme tokens for every color so light, dark and print stay correct; charts take `currentColor` from Cricket Green.

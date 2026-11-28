@@ -3,6 +3,10 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
+import { SectionHeading } from '@/components/ui/section-heading'
+import { Notice } from '@/components/ui/notice'
+import { cardVariants } from '@/components/ui/card'
+import { focusById } from '@/lib/utils'
 import { withId, db } from '@/db'
 import { changeRule, dismissSuggestion, type Settings, type Habit, type Suggestion, type DismissedSuggestion } from '@/domain'
 
@@ -34,9 +38,7 @@ export function ProgressionSuggestion({ habit, suggestion, settings }: { habit: 
   return (
     <>
       {suggestion && <SuggestionCard key={suggestion.type} habit={habit} suggestion={suggestion} settings={settings} announce={setNotice} />}
-      <p role="status" className="empty:sr-only text-sm text-muted-foreground">
-        {notice && t(notice)}
-      </p>
+      <Notice>{notice && t(notice)}</Notice>
     </>
   )
 }
@@ -51,6 +53,8 @@ function SuggestionCard({ habit, suggestion, settings, announce }: { habit: Habi
     if (fromDiagnosis) ref.current?.focus()
   }, [fromDiagnosis])
   const [confirming, setConfirming] = useState(false)
+  // The pressed button comes back with the confirmation gone: focus returns to it.
+  const cancel = () => (setConfirming(false), focusById('progression-view'))
   const step = stepFor(habit, suggestion)
   const proposed = suggestion.proposal?.quantitative
   const n = (x: number) => x.toLocaleString(i18n.language)
@@ -66,22 +70,23 @@ function SuggestionCard({ habit, suggestion, settings, announce }: { habit: Habi
   const dismiss = async () => (await silence(), announce('progression.dismissed'))
 
   return (
-    <section ref={ref} tabIndex={-1} aria-labelledby="progression" className="space-y-3 rounded-lg border bg-card p-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring">
-      <h2 id="progression" className="flex items-center gap-2 text-xl font-bold">
+    <section ref={ref} tabIndex={-1} aria-labelledby="progression" className={cardVariants({ className: 'space-y-3 outline-none focus-visible:focus-ring' })}>
+      <SectionHeading id="progression" className="flex items-center gap-2">
         <Sparkles aria-hidden className="size-5 shrink-0 text-primary" />
         {t('progression.title')}
-      </h2>
+      </SectionHeading>
       <p>{t(suggestionTextKey(habit, suggestion), { name: habit.name })}</p>
       {proposed && habit.quantitative && (
         <p className="font-semibold">{t(`progression.proposal.${proposed.mode}`, { before: n(habit.quantitative.target), after: n(proposed.target), unit: proposed.unit })}</p>
       )}
       {confirming ? (
-        <div role="alertdialog" aria-labelledby="progression-confirm" className="space-y-3 border-t pt-3">
+        // In place, not a modal: nothing is lost by cancelling. Escape cancels too.
+        <div role="group" aria-labelledby="progression-confirm" onKeyDown={(e) => e.key === 'Escape' && cancel()} className="space-y-3 border-t pt-3">
           <p id="progression-confirm">{t('progression.confirm')}</p>
           <div className="flex flex-col gap-3 sm:flex-row">
             <Button onClick={apply}>{t('progression.change')}</Button>
             {/* Focus starts on the safe option. */}
-            <Button variant="secondary" autoFocus onClick={() => setConfirming(false)}>
+            <Button variant="secondary" autoFocus onClick={cancel}>
               {t('progression.cancel')}
             </Button>
           </div>
@@ -89,7 +94,7 @@ function SuggestionCard({ habit, suggestion, settings, announce }: { habit: Habi
       ) : (
         <div className="flex flex-col gap-3 sm:flex-row">
           {proposed ? (
-            <Button onClick={() => setConfirming(true)}>{t('progression.viewChange')}</Button>
+            <Button id="progression-view" onClick={() => setConfirming(true)}>{t('progression.viewChange')}</Button>
           ) : step ? (
             <Button onClick={async () => (await silence(), navigate(`/habit/${habit.id}/edit?step=${step}`))}>{t('progression.adjust')}</Button>
           ) : (
@@ -116,7 +121,7 @@ export function ProgressionNotices({ items }: { items: { habit: Habit; suggestio
           <li key={habit.id}>
             <Link
               to={`/habit/${habit.id}`}
-              className="inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-semibold text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring"
+              className="inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-semibold text-primary underline-offset-4 outline-none hover:underline focus-visible:focus-ring"
             >
               <Icon aria-hidden className="size-4 shrink-0" />
               {t('progression.notice', { name: habit.name })}

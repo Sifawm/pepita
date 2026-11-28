@@ -9,7 +9,7 @@ const DAYS: Weekday[] = [1, 2, 3, 4, 5, 6, 7]
 const dayName = (d: Weekday, language: string, weekday: 'long' | 'short') => new Date(2024, 0, d).toLocaleDateString(language, { weekday })
 
 const option =
-  'flex min-h-11 cursor-pointer items-center gap-3 rounded-md border px-3 has-[:checked]:border-primary has-[:checked]:bg-accent has-[:checked]:font-bold has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring'
+  'flex min-h-11 cursor-pointer items-center gap-3 rounded-md border px-3 has-[:checked]:selected has-[:checked]:font-bold has-[:focus-visible]:focus-ring'
 
 /** `periodOnly`: a quantitative habit requires its target per period, not a number of times. */
 export function FrequencyPicker({

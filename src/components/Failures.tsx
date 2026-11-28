@@ -3,6 +3,7 @@ import { CircleAlert } from 'lucide-react'
 import { Component, useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
+import { cardVariants } from '@/components/ui/card'
 import { db } from '@/db'
 import i18n from '@/i18n'
 
@@ -77,7 +78,7 @@ export function SaveFailure() {
       {failure && (
         <div
           key={failure.n}
-          className="pointer-events-auto flex flex-wrap items-center gap-3 rounded-lg border bg-card p-3 pl-4 text-card-foreground shadow-lg motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-4"
+          className={cardVariants({ padding: 'inline', className: 'pointer-events-auto flex flex-wrap items-center gap-3 pl-4 shadow-lg motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-4' })}
         >
           <CircleAlert aria-hidden className="size-5 shrink-0 text-destructive" />
           <p className="min-w-0 flex-[1_1_10rem] font-semibold">{failure.text}</p>

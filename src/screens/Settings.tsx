@@ -9,20 +9,22 @@ import { Label } from '@/components/ui/label'
 import { saveSettings, useSettings } from '@/db'
 import { LanguageSelect } from '@/screens/Onboarding'
 import { ScreenHeader } from '@/components/ScreenHeader'
+import { ScreenSkeleton } from '@/components/ui/skeleton'
+import { SectionHeading } from '@/components/ui/section-heading'
 
 export default function SettingsScreen() {
   const { t } = useTranslation()
   const settings = useSettings()
-  if (!settings) return null
+  if (!settings) return <ScreenSkeleton />
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <ScreenHeader title={t('settings.title')} />
       {/* Every block under its own heading; what replaces data goes last, apart. */}
       <section aria-labelledby="day-title" className="space-y-2">
-        <h2 id="day-title" className="text-xl font-bold">
+        <SectionHeading id="day-title">
           {t('settings.day')}
-        </h2>
+        </SectionHeading>
         <Label htmlFor="day-cutoff">{t('settings.dayCutoff')}</Label>
         <Input
           id="day-cutoff"
@@ -40,18 +42,18 @@ export default function SettingsScreen() {
         </p>
       </section>
       <section aria-labelledby="language-title" className="space-y-3">
-        <h2 id="language-title" className="text-xl font-bold">
+        <SectionHeading id="language-title">
           {t('settings.language')}
-        </h2>
+        </SectionHeading>
         <LanguageSelect labelledBy="language-title" />
       </section>
       <GlobalPause />
       <RemindersSection />
       <BackupSection />
       <section aria-labelledby="onboarding" className="space-y-3">
-        <h2 id="onboarding" className="text-xl font-bold">
+        <SectionHeading id="onboarding">
           {t('onboarding.title')}
-        </h2>
+        </SectionHeading>
         <p className="text-muted-foreground">{t('onboarding.repeatHelp')}</p>
         <Link to="/onboarding" className={buttonVariants({ variant: 'secondary', className: 'w-full' })}>
           {t('onboarding.repeat')}

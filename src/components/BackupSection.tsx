@@ -2,6 +2,9 @@ import { Download, FileSpreadsheet, Upload } from 'lucide-react'
 import { useRef, useState, type ChangeEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { SectionHeading } from '@/components/ui/section-heading'
+import { Notice } from '@/components/ui/notice'
 import { saveSettings, readAllData, replaceAllData, useSettings } from '@/db'
 import { logicalDay, exportBackup, importBackup, backupStamp, logsCsv, type AppData, type ImportError } from '@/domain'
 import { usePersistentStorage } from '@/lib/install'
@@ -37,9 +40,9 @@ export default function BackupSection() {
 
   return (
     <section aria-labelledby="backups-title" className="space-y-4">
-      <h2 id="backups-title" className="text-xl font-bold">
+      <SectionHeading id="backups-title">
         {t('backups.title')}
-      </h2>
+      </SectionHeading>
       <p className="text-muted-foreground">{t('backups.intro')}</p>
       {settings && <p>{last}</p>}
 
@@ -54,21 +57,20 @@ export default function BackupSection() {
         </Button>
       </div>
 
-      <p role="status" className="font-semibold text-primary">
-        {notice}
-      </p>
+      <Notice>{notice}</Notice>
 
-      <h2 className="pt-2 text-xl font-bold">{t('backups.storage')}</h2>
+      <SectionHeading className="pt-2">{t('backups.storage')}</SectionHeading>
       {persistent !== undefined && <p>{t(persistent === null ? 'backups.persistentUnavailable' : persistent ? 'backups.persistentYes' : 'backups.persistentNo')}</p>}
     </section>
   )
 }
 
 /**
- * Restoring replaces everything: it lives apart, at the end of Settings, away from the buttons that only save.
- * Nothing changes until the confirmation.
+ * Restoring replaces everything: it lives apart, at the end of Settings, away from the buttons that only save; onboarding
+ * offers it too (`onRestored`: where to go next). Nothing changes until the confirmation, a modal that has to be read.
+ * Its buttons are `type="button"`: in onboarding it sits inside the step's form.
  */
-export function RestoreBackup() {
+export function RestoreBackup({ onRestored }: { onRestored?: () => void }) {
   const { t } = useTranslation()
   const fileInput = useRef<HTMLInputElement>(null)
   const [error, setError] = useState<ImportError>()
@@ -90,17 +92,18 @@ export function RestoreBackup() {
     await replaceAllData(pending)
     setPending(undefined)
     setNotice(t('backups.imported'))
+    onRestored?.()
   }
 
   return (
     <section aria-labelledby="restore-title" className="space-y-4 border-t pt-6">
-      <h2 id="restore-title" className="text-xl font-bold">
+      <SectionHeading id="restore-title">
         {t('backups.restoreTitle')}
-      </h2>
+      </SectionHeading>
       <p id="import-help" className="text-muted-foreground">
         {t('backups.importHelp')}
       </p>
-      <Button variant="destructive-ghost" className="w-full" onClick={() => fileInput.current?.click()} aria-describedby="import-help">
+      <Button type="button" variant="destructive-ghost" className="w-full" onClick={() => fileInput.current?.click()} aria-describedby="import-help">
         <Upload aria-hidden />
         {t('backups.import')}
       </Button>
@@ -113,29 +116,25 @@ export function RestoreBackup() {
       )}
 
       {pending && (
-        <div role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-text" className="space-y-3 rounded-lg border bg-card p-4">
-          <h3 id="confirm-title" className="text-lg font-bold">
-            {t('backups.confirmTitle')}
-          </h3>
-          <p id="confirm-text">
-            {t('backups.confirmText', {
-              habits: t('backups.habits', { count: pending.habits.length }),
-              logs: t('backups.logs', { count: pending.logs.length }),
-            })}
-          </p>
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <Button onClick={replace}>{t('backups.confirm')}</Button>
-            {/* Focus starts on the safe option. */}
-            <Button variant="secondary" autoFocus onClick={() => setPending(undefined)}>
-              {t('backups.cancel')}
-            </Button>
-          </div>
-        </div>
+        <ConfirmDialog
+          title={t('backups.confirmTitle')}
+          text={t('backups.confirmText', {
+            habits: t('backups.habits', { count: pending.habits.length }),
+            logs: t('backups.logs', { count: pending.logs.length }),
+          })}
+          onCancel={() => setPending(undefined)}
+        >
+          <Button type="button" variant="destructive" onClick={replace}>
+            {t('backups.confirm')}
+          </Button>
+          {/* Focus starts on the safe option. */}
+          <Button type="button" variant="secondary" data-autofocus onClick={() => setPending(undefined)}>
+            {t('backups.cancel')}
+          </Button>
+        </ConfirmDialog>
       )}
 
-      <p role="status" className="font-semibold text-primary">
-        {notice}
-      </p>
+      <Notice>{notice}</Notice>
     </section>
   )
 }

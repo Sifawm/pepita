@@ -5,7 +5,8 @@
     "backTo": "Volver a {{destination}}",
     "notFound": "No encuentro esta página.",
     "notFoundHelp": "Quizá el enlace es antiguo o tiene un error.",
-    "goToday": "Ir a Hoy"
+    "goToday": "Ir a Hoy",
+    "close": "Cerrar"
   },
   "failure": {
     "save": "Eso no se ha guardado. Prueba otra vez en un momento.",
@@ -30,7 +31,7 @@
     "language": {
       "title": "¡Hola! Soy Pepita. ¿En qué idioma hablamos?",
       "help": "Te propongo el de tu navegador; puedes cambiarlo cuando quieras. Sin cuentas: todo se queda en este dispositivo.",
-      "backup": "¿Tienes una copia? Restáurala en Ajustes"
+      "backup": "¿Tienes una copia? Restáurala aquí"
     },
     "identity": {
       "title": "¿Quién quieres ser?",
@@ -91,7 +92,9 @@
     "votesTodayFor_one": "voto hoy · {{identity}}",
     "votesTodayFor_other": "votos hoy · {{identity}}",
     "removed": "Registro quitado",
-    "redo": "Rehacer"
+    "redo": "Rehacer",
+    "sheetLog": "Registrar",
+    "sheetOrganize": "Organizar"
   },
   "new": {
     "title": "Nuevo hábito",
@@ -125,7 +128,8 @@
     "forHabit": "¿Por quién votas con este hábito?",
     "filter": "Ver hábitos de",
     "filterEmpty": "Hoy no hay hábitos de esta identidad. Puedes añadir uno si te apetece.",
-    "allShort": "Todas"
+    "allShort": "Todas",
+    "edit": "Editar identidad"
   },
   "frequency": {
     "title": "¿Cada cuánto?",
@@ -431,7 +435,8 @@
     "calendar": "Calendario",
     "edit": "Editar",
     "notFound": "No encuentro esta identidad.",
-    "notFoundHelp": "Quizá venía de una copia anterior."
+    "notFoundHelp": "Quizá venía de una copia anterior.",
+    "archivedNotice": "Está archivada: sus hábitos no salen en Hoy hasta que la recuperes."
   },
   "milestones": {
     "title": "Hitos",
@@ -646,7 +651,8 @@
       "button": "Imprimir",
       "report": "Revisión de Pepita",
       "status": "Votos y notas del periodo. El resto, tal y como está a {{date}}."
-    }
+    },
+    "quiet": "Nada más esta semana."
   },
   "validation": {
     "required": "Completa esto para seguir.",

@@ -9,6 +9,9 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { Notice } from '@/components/ui/notice'
+import { Sheet, SheetGroup } from '@/components/ui/sheet'
+import { cardVariants } from '@/components/ui/card'
 import { withId, db } from '@/db'
 import { annotate, relapse, addValue, logicalDay, periodUnit, tap, type Settings, type Log, type TodayCard } from '@/domain'
 import { cn, formatDay, identityName, quantitativeProgress, phraseText } from '@/lib/utils'
@@ -65,7 +68,6 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: Car
     : f.type === 'times_per_period' && (f.period !== 'day' || f.times > 1)
       ? t(`frequency.progress_${f.period}`, { progress: period.progress, required: period.required })
       : null
-  const menuId = `menu-${habit.id}`
   const menuButton = useRef<HTMLButtonElement>(null)
   const [notice, setNotice] = useState('')
   const status = done
@@ -148,7 +150,8 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: Car
   }
 
   const box = cn(
-    'flex min-h-16 min-w-0 flex-1 items-center gap-4 rounded-lg border bg-card p-4 text-left',
+    cardVariants(),
+    'flex min-h-16 min-w-0 flex-1 items-center gap-4 text-left',
     done && 'border-primary bg-accent',
     // Recovery: thick border on top of the suggestion text (not just color).
     recovering && !done && 'border-2 border-primary',
@@ -330,7 +333,7 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: Car
               box,
               stack,
               'touch-manipulation select-none transition-colors outline-none [-webkit-touch-callout:none]',
-              'focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+              'focus-visible:focus-ring',
               !done && 'hover:bg-muted',
             )}
           >
@@ -342,7 +345,7 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: Car
           <Link
             to={`/habit/${habit.id}`}
             aria-label={t('habit.open', { name: habit.name })}
-            className={buttonVariants({ variant: 'ghost', className: 'size-11 border px-0' })}
+            className={buttonVariants({ variant: 'ghost', size: 'icon', className: 'border' })}
           >
             <CalendarDays aria-hidden />
           </Link>
@@ -351,12 +354,12 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: Car
             type="button"
             aria-label={t('today.options', { name: habit.name })}
             aria-expanded={panel === 'menu'}
-            aria-controls={menuId}
+            aria-haspopup="dialog"
             onClick={() => {
               setNotice('')
               open(panel === 'menu' ? undefined : 'menu')
             }}
-            className={buttonVariants({ variant: 'ghost', className: 'size-11 border px-0' })}
+            className={buttonVariants({ variant: 'ghost', size: 'icon', className: 'border' })}
           >
             <Ellipsis aria-hidden />
           </button>
@@ -364,55 +367,52 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: Car
       </div>
 
       {panel === 'menu' && (
-        // Accessible alternative to the long press: every action as a button.
-        <div
-          id={menuId}
-          role="group"
-          aria-label={t('today.options', { name: habit.name })}
-          onKeyDown={(e) => e.key === 'Escape' && closeMenu()}
-          className="flex flex-col gap-2 rounded-lg border bg-card p-2"
-        >
-          {!q && !done && (
-            <>
-              {/* The gesture, always at hand here: the card stops hinting it after the first days. */}
-              <p className="px-3 pt-1 text-sm text-muted-foreground">{t('today.pending')}</p>
-              {/* Each version reads as what was written for it: the full one has no other place on screen. */}
-              <Button variant="ghost" className="justify-start text-left" autoFocus onClick={fromMenu(() => logVersion('minimum'))}>
-                {habit.minimumVersion ? t('today.logMinimumWith', { text: habit.minimumVersion }) : t('today.logMinimum')}
-              </Button>
-              <Button variant="ghost" className="justify-start text-left" onClick={fromMenu(() => logVersion('full'))}>
-                {habit.fullVersion ? t('today.logFullWith', { text: habit.fullVersion }) : t('today.logFull')}
-              </Button>
-            </>
-          )}
-          {last && (
-            <>
-              <Button variant="ghost" className="justify-start" autoFocus={done || !!q} onClick={() => open('note')}>
-                {t(last.note ? 'today.editNote' : 'today.addNote')}
-              </Button>
-              <Button variant="ghost" className="justify-start" onClick={fromMenu(undo)}>
-                {t('today.undo')}
-              </Button>
-            </>
-          )}
-          <Link to={`/habit/${habit.id}/edit`} className={buttonVariants({ variant: 'ghost', className: 'justify-start' })}>
-            {t('wizard.edit')}
-          </Link>
-          <SkipAndPause
-            card={card}
-            settings={settings}
-            onDone={(text) => {
-              setNotice(text)
-              closeMenu()
-            }}
-          />
-        </div>
+        // Accessible alternative to the long press: every action as a button, in a sheet by the thumb that doesn't push
+        // the list. "Log" what happened today; "Organize" the habit itself.
+        <Sheet title={habit.name} onClose={closeMenu}>
+          {(!q && !done) || last ? (
+            <SheetGroup title={t('today.sheetLog')}>
+              {!q && !done && (
+                <>
+                  {/* The gesture, always at hand here: the card stops hinting it after the first days. */}
+                  <p className="px-4 pb-1 text-sm text-muted-foreground">{t('today.pending')}</p>
+                  {/* Each version reads as what was written for it: the full one has no other place on screen. */}
+                  <Button variant="ghost" className="justify-start text-left" data-autofocus onClick={fromMenu(() => logVersion('minimum'))}>
+                    {habit.minimumVersion ? t('today.logMinimumWith', { text: habit.minimumVersion }) : t('today.logMinimum')}
+                  </Button>
+                  <Button variant="ghost" className="justify-start text-left" onClick={fromMenu(() => logVersion('full'))}>
+                    {habit.fullVersion ? t('today.logFullWith', { text: habit.fullVersion }) : t('today.logFull')}
+                  </Button>
+                </>
+              )}
+              {last && (
+                <>
+                  <Button variant="ghost" className="justify-start" data-autofocus={done || !!q || undefined} onClick={() => open('note')}>
+                    {t(last.note ? 'today.editNote' : 'today.addNote')}
+                  </Button>
+                  <Button variant="ghost" className="justify-start" onClick={fromMenu(undo)}>
+                    {t('today.undo')}
+                  </Button>
+                </>
+              )}
+            </SheetGroup>
+          ) : null}
+          <SheetGroup title={t('today.sheetOrganize')}>
+            <Link to={`/habit/${habit.id}/edit`} className={buttonVariants({ variant: 'ghost', className: 'justify-start' })}>
+              {t('wizard.edit')}
+            </Link>
+            <SkipAndPause
+              card={card}
+              settings={settings}
+              onDone={(text) => {
+                setNotice(text)
+                closeMenu()
+              }}
+            />
+          </SheetGroup>
+        </Sheet>
       )}
-      {notice && (
-        <p role="status" className="text-sm font-semibold text-primary">
-          {notice}
-        </p>
-      )}
+      <Notice>{notice}</Notice>
 
       {panel === 'note' && last && <NoteEditor log={last} onClose={closeMenu} />}
     </div>
@@ -427,7 +427,6 @@ function AvoidCard({ card, settings, panel, open }: CardProps) {
   const { t, i18n } = useTranslation()
   const { habit, identity, period, pause, relapses, streak } = card
   const laws = habit.inverseLaws ?? {}
-  const menuId = `menu-${habit.id}`
   const menuButton = useRef<HTMLButtonElement>(null)
   const relapseButton = useRef<HTMLButtonElement>(null)
   const [notice, setNotice] = useState('')
@@ -450,7 +449,7 @@ function AvoidCard({ card, settings, panel, open }: CardProps) {
   return (
     <div className="@container space-y-2">
       <div className={row}>
-        <div className={cn('min-w-0 flex-1 space-y-3 rounded-lg border bg-card p-4', relapsed && 'border-dashed')}>
+        <div className={cardVariants({ className: cn('min-w-0 flex-1 space-y-3', relapsed && 'border-dashed') })}>
           <div className="space-y-1">
             <span id={`name-${habit.id}`} className="block text-lg font-semibold break-words">
               {habit.name}
@@ -488,7 +487,7 @@ function AvoidCard({ card, settings, panel, open }: CardProps) {
           <Link
             to={`/habit/${habit.id}`}
             aria-label={t('habit.open', { name: habit.name })}
-            className={buttonVariants({ variant: 'ghost', className: 'size-11 border px-0' })}
+            className={buttonVariants({ variant: 'ghost', size: 'icon', className: 'border' })}
           >
             <CalendarDays aria-hidden />
           </Link>
@@ -497,12 +496,12 @@ function AvoidCard({ card, settings, panel, open }: CardProps) {
             type="button"
             aria-label={t('today.options', { name: habit.name })}
             aria-expanded={panel === 'menu'}
-            aria-controls={menuId}
+            aria-haspopup="dialog"
             onClick={() => {
               setNotice('')
               open(panel === 'menu' ? undefined : 'menu')
             }}
-            className={buttonVariants({ variant: 'ghost', className: 'size-11 border px-0' })}
+            className={buttonVariants({ variant: 'ghost', size: 'icon', className: 'border' })}
           >
             <Ellipsis aria-hidden />
           </button>
@@ -521,35 +520,31 @@ function AvoidCard({ card, settings, panel, open }: CardProps) {
       )}
 
       {panel === 'menu' && (
-        <div
-          id={menuId}
-          role="group"
-          aria-label={t('today.options', { name: habit.name })}
-          onKeyDown={(e) => e.key === 'Escape' && close(menuButton.current)}
-          className="flex flex-col gap-2 rounded-lg border bg-card p-2"
-        >
+        <Sheet title={habit.name} onClose={() => close(menuButton.current)}>
           {relapsed && (
-            <Button
-              variant="ghost"
-              className="justify-start"
-              autoFocus
-              onClick={async () => {
-                await db.logs.delete(relapses[relapses.length - 1].id)
-                close(menuButton.current, t('avoid.undone'))
-              }}
-            >
-              {t('avoid.undo')}
-            </Button>
+            <SheetGroup title={t('today.sheetLog')}>
+              <Button
+                variant="ghost"
+                className="justify-start"
+                data-autofocus
+                onClick={async () => {
+                  await db.logs.delete(relapses[relapses.length - 1].id)
+                  close(menuButton.current, t('avoid.undone'))
+                }}
+              >
+                {t('avoid.undo')}
+              </Button>
+            </SheetGroup>
           )}
-          <Link to={`/habit/${habit.id}/edit`} className={buttonVariants({ variant: 'ghost', className: 'justify-start' })}>
-            {t('wizard.edit')}
-          </Link>
-          <SkipAndPause card={card} settings={settings} onDone={(text) => close(menuButton.current, text)} />
-        </div>
+          <SheetGroup title={t('today.sheetOrganize')}>
+            <Link to={`/habit/${habit.id}/edit`} className={buttonVariants({ variant: 'ghost', className: 'justify-start' })}>
+              {t('wizard.edit')}
+            </Link>
+            <SkipAndPause card={card} settings={settings} onDone={(text) => close(menuButton.current, text)} />
+          </SheetGroup>
+        </Sheet>
       )}
-      <p role="status" className="text-sm font-semibold text-primary">
-        {notice}
-      </p>
+      <Notice>{notice}</Notice>
     </div>
   )
 }
@@ -560,7 +555,7 @@ function RelapseForm({ habitId, onRecord, onClose }: { habitId: string; onRecord
   const id = `trigger-${habitId}`
   return (
     <form
-      className="space-y-2 rounded-lg border bg-card p-3"
+      className={cardVariants({ padding: 'inline', className: 'space-y-2' })}
       onKeyDown={(e) => e.key === 'Escape' && onClose()}
       onSubmit={(e) => {
         e.preventDefault()
@@ -587,7 +582,7 @@ export function NoteEditor({ log, onClose }: { log: Log; onClose: () => void }) 
   const id = `note-${log.id}`
   return (
     <form
-      className="space-y-2 rounded-lg border bg-card p-3"
+      className={cardVariants({ padding: 'inline', className: 'space-y-2' })}
       onKeyDown={(e) => e.key === 'Escape' && onClose()}
       onSubmit={async (e) => {
         e.preventDefault()
@@ -636,8 +631,13 @@ export function Celebration({
   }, [text, onClose])
 
   return (
-    // The live region always exists so the screen reader announces every celebration. Positioned by Today's floating stack.
-    <div role="status">
+    // Positioned by Today's floating stack. The live region holds only the sentence and always exists, so every
+    // celebration is announced once (the key makes a repeated text count as new); the button sits outside it, and its
+    // description is that same sentence, which the visible copy doesn't repeat to the screen reader.
+    <>
+      <p id="celebration-text" role="status" className="sr-only">
+        {text && <span key={animationKey}>{text}</span>}
+      </p>
       {text && (
         <div
           key={animationKey}
@@ -647,12 +647,14 @@ export function Celebration({
           className="pointer-events-auto flex flex-wrap items-center justify-between gap-3 rounded-lg bg-primary p-3 pl-4 text-primary-foreground shadow-lg motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-90 motion-safe:slide-in-from-bottom-4"
         >
           {/* 10rem basis: beside the button at normal sizes, on its own line once the text is large. */}
-          <span className="min-w-0 flex-[1_1_10rem] text-lg font-bold">{text}</span>
-          <Button variant="secondary" onClick={onAddNote}>
+          <span aria-hidden className="min-w-0 flex-[1_1_10rem] text-lg font-bold">
+            {text}
+          </span>
+          <Button variant="secondary" aria-describedby="celebration-text" onClick={onAddNote}>
             {t('today.addNote')}
           </Button>
         </div>
       )}
-    </div>
+    </>
   )
 }

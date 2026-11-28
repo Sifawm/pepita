@@ -91,9 +91,50 @@
   --color-ring: var(--ring);
 }
 
+/*
+ * Focus: one ring everywhere, 3px Cricket Green 2px away from the control. An outline, not a box-shadow: the gap is
+ * transparent (right on a card or on the page) and it survives forced colors. Use it behind a variant, next to
+ * `outline-none`: `focus-visible:focus-ring`, or `has-[:focus-visible]:focus-ring` on a label around its radio.
+ */
+@utility focus-ring {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* The one exception: a control that fills its card edge to edge (a folding card's summary) draws the ring inside it. */
+@utility focus-ring-inset {
+  outline: 3px solid var(--ring);
+  outline-offset: -3px;
+}
+
+/*
+ * Selected (a chosen option, chip or day): a 2px Cricket Green edge on Moss Glow. Never ink, never a ring: rings are
+ * focus. The inset shadow thickens a 1px border to 2px without moving the content.
+ */
+@utility selected {
+  border-color: var(--primary);
+  background-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+/*
+ * The calendar's selected day: the same pair, drawn as a double line (edge, a gap of card, a thin inner line), because
+ * a single green edge on Moss Glow already means "minimum version" there. Solid and in ink, whatever the day's status.
+ */
+@utility selected-day {
+  border-style: solid;
+  border-color: var(--primary);
+  background: var(--accent);
+  color: var(--foreground);
+  box-shadow:
+    inset 0 0 0 2px var(--card),
+    inset 0 0 0 4px var(--primary);
+}
+
 @layer base {
+  /* The outline rests in the focus color: controls that transition their colors would otherwise fade the ring in from ink. */
   * {
-    @apply border-border;
+    @apply border-border outline-ring;
   }
   body {
     @apply bg-background text-foreground font-sans antialiased;

@@ -57,7 +57,7 @@ export function SeriesChart({
       </div>
       <figcaption className="text-sm text-muted-foreground">{summary}</figcaption>
       <details className="text-sm">
-        <summary className="flex min-h-11 cursor-pointer items-center rounded-md px-1 font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-ring">
+        <summary className="flex min-h-11 cursor-pointer items-center rounded-md px-1 font-semibold outline-none focus-visible:focus-ring">
           {t('chart.data')}
         </summary>
         <table className="w-full text-left">

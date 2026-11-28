@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { buttonVariants } from '@/components/ui/button'
+import { Notice } from '@/components/ui/notice'
 import type { Diagnosis, Habit } from '@/domain'
 
 // What the diagnosis page answered ("Noted", "Paused until…"), for the list it returns to. The page goes back in history,
@@ -44,9 +45,7 @@ export function DiagnosisList({ items }: { items: { diagnosis: Diagnosis; habit:
           ))}
         </ul>
       )}
-      <p role="status" className="empty:sr-only text-sm text-muted-foreground">
-        {notice}
-      </p>
+      <Notice>{notice}</Notice>
     </>
   )
 }

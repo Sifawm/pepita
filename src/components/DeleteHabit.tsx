@@ -2,11 +2,15 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { deleteHabit, db } from '@/db'
 import type { Habit } from '@/domain'
 import { focusById } from '@/lib/utils'
 
-/** Deleting is forever: it asks for explicit confirmation, with focus on the safe option. */
+/**
+ * Deleting is forever: it asks for explicit confirmation in place, a group named by its question, with focus on the safe
+ * option. Escape cancels too.
+ */
 export function DeleteHabit({ habit, onDelete }: { habit: Habit; onDelete?: () => void }) {
   const { t } = useTranslation()
   const [confirming, setConfirming] = useState(false)
@@ -21,8 +25,9 @@ export function DeleteHabit({ habit, onDelete }: { habit: Habit; onDelete?: () =
         <span className="sr-only">{habit.name}</span>
       </Button>
     )
+  const cancel = () => (setConfirming(false), focusById(`delete-${habit.id}`))
   return (
-    <div role="alertdialog" aria-labelledby={titleId} aria-describedby={textId} className="space-y-3 rounded-lg border bg-card p-4">
+    <Card role="group" aria-labelledby={titleId} aria-describedby={textId} onKeyDown={(e) => e.key === 'Escape' && cancel()} className="space-y-3">
       <h3 id={titleId} className="text-lg font-bold">
         {t('habit.deleteTitle', { name: habit.name })}
       </h3>
@@ -37,10 +42,10 @@ export function DeleteHabit({ habit, onDelete }: { habit: Habit; onDelete?: () =
         >
           {t('habit.deleteConfirm')}
         </Button>
-        <Button variant="secondary" autoFocus onClick={() => (setConfirming(false), focusById(`delete-${habit.id}`))}>
+        <Button variant="secondary" autoFocus onClick={cancel}>
           {t('habit.cancel')}
         </Button>
       </div>
-    </div>
+    </Card>
   )
 }

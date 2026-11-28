@@ -13,6 +13,10 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
+import { ScreenSkeleton } from '@/components/ui/skeleton'
+import { SectionHeading } from '@/components/ui/section-heading'
+import { cardVariants } from '@/components/ui/card'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { withId, db, useSettings } from '@/db'
 import { possibleAnchors, editHabit, intentionPhrase, newHabit, nextOrder, type HabitFields, type When, type Habit, type Identity, type Intention, type InverseLaws, type HabitType } from '@/domain'
 import { focusById, identityName, phraseText } from '@/lib/utils'
@@ -101,7 +105,7 @@ export default function HabitWizardScreen() {
     return { identities, habits, habit: habits.find((h) => h.id === id) ?? null }
   }, [id])
 
-  if (!data || !settings) return null
+  if (!data || !settings) return <ScreenSkeleton />
   const { habit, habits, identities } = data
   if (id && !habit) return <NotFound />
   const general = identities.find((i) => i.isGeneral)!
@@ -248,7 +252,7 @@ export function Wizard({
 
   if (editing)
     return (
-      <div className="space-y-6">
+      <div className="space-y-8">
         <ScreenHeader title={heading} onBack={back} />
         <form
           ref={form}
@@ -257,13 +261,13 @@ export function Wizard({
             void finish()
           }}
           {...validation}
-          className="space-y-6"
+          className="space-y-8"
         >
           <p className="text-sm font-semibold text-primary">{t('wizard.edit')}</p>
           <div className="space-y-3">
             {steps.map((s) => (
-              <details key={s.key} id={`section-${s.key}`} open={s.key === requestedStep} className="group rounded-lg border bg-card">
-                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-4 py-2 outline-none focus-visible:ring-[3px] focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+              <details key={s.key} id={`section-${s.key}`} open={s.key === requestedStep} className={cardVariants({ padding: 'none', className: 'group' })}>
+                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-4 py-2 outline-none focus-visible:focus-ring-inset [&::-webkit-details-marker]:hidden">
                   <h2 id={`${s.key}-title`} className="flex-1 text-lg font-bold">
                     {t(`wizard.${s.key}.title`)}
                   </h2>
@@ -283,8 +287,8 @@ export function Wizard({
         </form>
 
         {/* Archive and delete stay folded: editing never shows a destructive action. */}
-        <details className="group rounded-lg border">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-4 py-2 font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+        <details className={cardVariants({ padding: 'none', className: 'group' })}>
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-4 py-2 font-semibold outline-none focus-visible:focus-ring-inset [&::-webkit-details-marker]:hidden">
             <span className="flex-1">{t('habit.more')}</span>
             <ChevronDown aria-hidden className="size-5 shrink-0 text-muted-foreground motion-safe:transition-transform group-open:rotate-180" />
           </summary>
@@ -296,7 +300,7 @@ export function Wizard({
               onClick={async () => {
                 await db.habits.update(habit.id, { archived: !habit.archived })
                 saved.current = true
-                navigate(habit.archived ? '/' : '/archived')
+                navigate(habit.archived ? '/' : '/archived', { replace: true })
               }}
             >
               {habit.archived ? <ArchiveRestore aria-hidden /> : <Archive aria-hidden />}
@@ -310,15 +314,15 @@ export function Wizard({
     )
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <ScreenHeader title={heading} onBack={back} />
-      <form ref={form} onSubmit={next} {...validation} className="space-y-6">
+      <form ref={form} onSubmit={next} {...validation} className="space-y-8">
         <StepProgress n={n + 1} total={steps.length} />
 
         <section className="space-y-4">
-          <h2 id="step-title" ref={titleRef} tabIndex={-1} className="text-xl font-bold outline-none">
+          <SectionHeading id="step-title" ref={titleRef} tabIndex={-1} className="outline-none">
             {t(`wizard.${step.key}.title`)}
-          </h2>
+          </SectionHeading>
           <PepitaSays step={step.key} />
           <step.Field {...props} />
           {message}
@@ -355,35 +359,15 @@ function PepitaSays({ step }: { step: string }) {
 /** Asks before a way out throws away the draft. Focus starts on staying; Escape stays too. */
 function LeaveGuard({ blocker }: { blocker: Blocker }) {
   const { t } = useTranslation()
-  const ref = useRef<HTMLDialogElement>(null)
-  const leaving = useRef(false)
-  useEffect(() => {
-    if (!ref.current?.open) ref.current?.showModal()
-  }, [])
   return (
-    <dialog
-      ref={ref}
-      role="alertdialog"
-      aria-labelledby="leave-title"
-      aria-describedby="leave-text"
-      onClose={() => !leaving.current && blocker.reset?.()}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg border bg-card p-6 text-card-foreground backdrop:bg-black/50"
-    >
-      <div className="space-y-4">
-        <h2 id="leave-title" className="text-xl font-bold">
-          {t('wizard.leave.title')}
-        </h2>
-        <p id="leave-text">{t('wizard.leave.text')}</p>
-        <div className="flex flex-col gap-3">
-          <Button autoFocus onClick={() => ref.current?.close()}>
-            {t('wizard.leave.stay')}
-          </Button>
-          <Button variant="ghost" onClick={() => ((leaving.current = true), blocker.proceed?.())}>
-            {t('wizard.leave.discard')}
-          </Button>
-        </div>
-      </div>
-    </dialog>
+    <ConfirmDialog title={t('wizard.leave.title')} text={t('wizard.leave.text')} onCancel={() => blocker.reset?.()}>
+      <Button data-autofocus onClick={() => blocker.reset?.()}>
+        {t('wizard.leave.stay')}
+      </Button>
+      <Button variant="ghost" onClick={() => blocker.proceed?.()}>
+        {t('wizard.leave.discard')}
+      </Button>
+    </ConfirmDialog>
   )
 }
 
@@ -418,7 +402,7 @@ function TypeStep({ draft, update, editing }: StepProps) {
           {TYPES.map((type) => (
             <label
               key={type}
-              className="flex min-h-11 cursor-pointer items-start gap-3 rounded-md border p-3 has-[:checked]:border-primary has-[:checked]:bg-accent has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring"
+              className="flex min-h-11 cursor-pointer items-start gap-3 rounded-md border p-3 has-[:checked]:selected has-[:focus-visible]:focus-ring"
             >
               <input
                 type="radio"

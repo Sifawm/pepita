@@ -1,12 +1,16 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Download, Share, Sparkles, SquarePlus } from 'lucide-react'
+import { ChevronDown, Download, Share, Sparkles, SquarePlus } from 'lucide-react'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
+import { RestoreBackup } from '@/components/BackupSection'
 import { ScreenHeader } from '@/components/ScreenHeader'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
+import { ScreenSkeleton } from '@/components/ui/skeleton'
+import { SectionHeading } from '@/components/ui/section-heading'
+import { cardVariants } from '@/components/ui/card'
 import { withId, db, saveSettings, useSettings } from '@/db'
 import { newIdentity, newHabit, nextOrder, tap, type LanguageCode, type Habit, type Identity, type Log } from '@/domain'
 import { isIos, isInstalled, install, useInstallPrompt, usePersistentStorage } from '@/lib/install'
@@ -39,7 +43,7 @@ export default function OnboardingScreen() {
   const [habit, setHabit] = useState<Habit>()
   const [voted, setVoted] = useState(false)
 
-  if (!data || !settings) return null
+  if (!data || !settings) return <ScreenSkeleton />
   const general = data.identities.find((i) => i.isGeneral)!
 
   if (stage === 'habit')
@@ -100,11 +104,7 @@ export default function OnboardingScreen() {
           help={t('onboarding.language.help')}
           onNext={() => setStage('identity')}
           onBack={installFirst ? () => setStage('install') : undefined}
-          extra={
-            <Link to="/settings" className={buttonVariants({ variant: 'ghost' })}>
-              {t('onboarding.language.backup')}
-            </Link>
-          }
+          extra={<RestoreHere />}
         >
           <LanguagePicker />
         </OnboardingStep>
@@ -186,7 +186,7 @@ function OnboardingStep({
     onNext?.()
   }
   return (
-    <form onSubmit={submit} className="space-y-6">
+    <form onSubmit={submit} className="space-y-8">
       {/* One title per screen, and it names the step; "First steps" is only its label. */}
       <ScreenHeader title={title} id="stage-title" onBack={onBack} />
       <header className="space-y-3">
@@ -233,7 +233,7 @@ function LanguagePicker() {
         <label
           key={code}
           lang={code}
-          className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border bg-card p-3 text-lg font-semibold has-[:checked]:border-primary has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring"
+          className={cardVariants({ padding: 'inline', className: 'flex min-h-11 cursor-pointer items-center gap-3 text-lg font-semibold has-[:checked]:selected has-[:focus-visible]:focus-ring' })}
         >
           <input
             type="radio"
@@ -262,6 +262,24 @@ export function LanguageSelect({ labelledBy }: { labelledBy: string }) {
         </option>
       ))}
     </Select>
+  )
+}
+
+/**
+ * Changing phones: the backup is restored right here, folded under the language, without leaving onboarding for
+ * Settings (whose "back" would bring them straight back). Once it's in, Today.
+ */
+function RestoreHere() {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  return (
+    <details className="group">
+      <summary className={buttonVariants({ variant: 'ghost', className: 'w-full cursor-pointer list-none [&::-webkit-details-marker]:hidden' })}>
+        {t('onboarding.language.backup')}
+        <ChevronDown aria-hidden className="text-muted-foreground motion-safe:transition-transform group-open:rotate-180" />
+      </summary>
+      <RestoreBackup onRestored={() => navigate('/', { replace: true })} />
+    </details>
   )
 }
 
@@ -298,7 +316,7 @@ function IosInstallSteps() {
   return (
     <div className="space-y-3">
       {/* Under the step's own h2. */}
-      <h3 className="text-xl font-bold">{t('onboarding.install.ios.title')}</h3>
+      <SectionHeading as="h3">{t('onboarding.install.ios.title')}</SectionHeading>
       <ol className="space-y-3">
         <li className={step}>
           <Share aria-hidden className="size-6 shrink-0 text-primary" />
