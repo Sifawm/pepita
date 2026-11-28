@@ -16,7 +16,7 @@ export function DeleteHabit({ habit, onDelete }: { habit: Habit; onDelete?: () =
 
   if (!confirming)
     return (
-      <Button id={`delete-${habit.id}`} variant="ghost" className="text-destructive" onClick={() => setConfirming(true)}>
+      <Button id={`delete-${habit.id}`} variant="destructive-ghost" onClick={() => setConfirming(true)}>
         {t('habit.delete')}
         <span className="sr-only">{habit.name}</span>
       </Button>
@@ -29,7 +29,7 @@ export function DeleteHabit({ habit, onDelete }: { habit: Habit; onDelete?: () =
       <p id={textId}>{t('habit.deleteText', { count: logs ?? 0 })}</p>
       <div className="flex flex-col gap-3 sm:flex-row">
         <Button
-          className="bg-destructive text-background hover:bg-destructive/90"
+          variant="destructive"
           onClick={async () => {
             await deleteHabit(habit.id)
             onDelete?.()

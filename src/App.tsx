@@ -2,10 +2,10 @@ import { liveQuery } from 'dexie'
 import { Settings } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { HashRouter, Link, Route, Routes, useLocation } from 'react-router'
+import { createHashRouter, Link, Outlet, RouterProvider, useLocation, useRouteError } from 'react-router'
 import { SaveFailure } from '@/components/Failures'
 import { Notifications } from '@/components/Reminders'
-import { HeaderSlot } from '@/components/ScreenHeader'
+import { HeaderSlot, ScreenHeader } from '@/components/ScreenHeader'
 import { buttonVariants } from '@/components/ui/button'
 import { db, readSettings, reconcileStoredDiagnoses, useSettings } from '@/db'
 import { nextCutoff } from '@/domain'
@@ -15,6 +15,7 @@ import TodayScreen from '@/screens/Today'
 const ArchivedScreen = lazy(() => import('@/screens/Archived'))
 const HabitDetailScreen = lazy(() => import('@/screens/HabitDetail'))
 const HabitWizardScreen = lazy(() => import('@/screens/HabitWizard'))
+const DiagnosisScreen = lazy(() => import('@/screens/Diagnosis'))
 const IdentitiesScreen = lazy(() => import('@/screens/Identities'))
 const IdentityDetailScreen = lazy(() => import('@/screens/IdentityDetail'))
 const OnboardingScreen = lazy(() => import('@/screens/Onboarding'))
@@ -69,6 +70,20 @@ function useSavedLanguage() {
   }, [language, i18n])
 }
 
+/** Any unknown address (an old link, a typo): says so and offers the way home. */
+function NotFound() {
+  const { t } = useTranslation()
+  return (
+    <div className="space-y-4">
+      <ScreenHeader title={t('app.notFound')} />
+      <p className="text-muted-foreground">{t('app.notFoundHelp')}</p>
+      <Link to="/" className={buttonVariants({ variant: 'secondary', className: 'w-full' })}>
+        {t('app.goToday')}
+      </Link>
+    </div>
+  )
+}
+
 function Header({ onSlot }: { onSlot: (slot: HTMLElement | null) => void }) {
   const { t } = useTranslation()
   const { pathname } = useLocation()
@@ -85,13 +100,12 @@ function Header({ onSlot }: { onSlot: (slot: HTMLElement | null) => void }) {
   )
 }
 
-export default function App() {
+/** The frame every screen shares: header slot, skip link and the global notices. */
+function Layout() {
   const { t } = useTranslation()
-  useLiveDiagnoses()
-  useSavedLanguage()
   const [slot, setSlot] = useState<HTMLElement | null>(null)
   return (
-    <HashRouter>
+    <>
       <Notifications />
       <SaveFailure />
       <a
@@ -106,26 +120,49 @@ export default function App() {
         {t('app.skip')}
       </a>
       <HeaderSlot.Provider value={slot}>
-        <div className="mx-auto max-w-md px-4 pb-[calc(2.5rem+env(safe-area-inset-bottom))] print:max-w-none print:p-0">
+        {/* Installed on iOS (`viewport-fit=cover`), the page starts under the status bar: the top inset keeps the header below it. */}
+        <div className="mx-auto max-w-md px-4 pt-[env(safe-area-inset-top)] pb-[calc(2.5rem+env(safe-area-inset-bottom))] print:max-w-none print:p-0">
           <Header onSlot={setSlot} />
           <main id="main" tabIndex={-1} className="outline-none">
             <Suspense fallback={null}>
-              <Routes>
-                <Route path="/" element={<TodayScreen />} />
-                <Route path="/new" element={<HabitWizardScreen />} />
-                <Route path="/habit/:id/edit" element={<HabitWizardScreen />} />
-                <Route path="/archived" element={<ArchivedScreen />} />
-                <Route path="/identities" element={<IdentitiesScreen />} />
-                <Route path="/identities/:id" element={<IdentityDetailScreen />} />
-                <Route path="/habit/:id" element={<HabitDetailScreen />} />
-                <Route path="/settings" element={<SettingsScreen />} />
-                <Route path="/onboarding" element={<OnboardingScreen />} />
-                <Route path="/review" element={<WeeklyReviewScreen />} />
-              </Routes>
+              <Outlet />
             </Suspense>
           </main>
         </div>
       </HeaderSlot.Provider>
-    </HashRouter>
+    </>
   )
+}
+
+/** A screen that fails reaches the app's own `ErrorBoundary` (main.tsx), not the router's default page. */
+function Rethrow(): never {
+  throw useRouteError()
+}
+
+// A data router so a screen can hold a navigation (`useBlocker`: the wizard's unsaved changes), browser "back" included.
+const router = createHashRouter([
+  {
+    element: <Layout />,
+    errorElement: <Rethrow />,
+    children: [
+      { path: '/', element: <TodayScreen /> },
+      { path: '/new', element: <HabitWizardScreen /> },
+      { path: '/habit/:id/edit', element: <HabitWizardScreen /> },
+      { path: '/habit/:id/diagnosis', element: <DiagnosisScreen /> },
+      { path: '/archived', element: <ArchivedScreen /> },
+      { path: '/identities', element: <IdentitiesScreen /> },
+      { path: '/identities/:id', element: <IdentityDetailScreen /> },
+      { path: '/habit/:id', element: <HabitDetailScreen /> },
+      { path: '/settings', element: <SettingsScreen /> },
+      { path: '/onboarding', element: <OnboardingScreen /> },
+      { path: '/review', element: <WeeklyReviewScreen /> },
+      { path: '*', element: <NotFound /> },
+    ],
+  },
+])
+
+export default function App() {
+  useLiveDiagnoses()
+  useSavedLanguage()
+  return <RouterProvider router={router} />
 }

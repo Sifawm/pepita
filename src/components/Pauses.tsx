@@ -111,7 +111,7 @@ export function SkipAndPause({ card, settings, onDone }: { card: TodayCard; sett
   )
 }
 
-/** The vacation: pauses every habit until a date and ends on its own. Lives in Settings. */
+/** The general pause (holidays, illness…): pauses every habit until a date and ends on its own. Lives in Settings. */
 export function GlobalPause() {
   const { t, i18n } = useTranslation()
   const settings = useSettings()

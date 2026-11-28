@@ -11,6 +11,10 @@ const buttonVariants = cva(
         default: 'bg-primary text-primary-foreground hover:bg-primary/90',
         secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
         ghost: 'hover:bg-accent hover:text-accent-foreground',
+        // Only for destroying data, never for a failure (The Never Red Rule).
+        destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
+        // The way into a destructive action (its confirmation uses `destructive`): Ember Red text and outline, no fill.
+        'destructive-ghost': 'border border-destructive text-destructive hover:bg-destructive/10',
       },
     },
     defaultVariants: { variant: 'default' },

@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Check, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, Pencil } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
@@ -7,18 +7,14 @@ import { AddValueForm } from '@/components/QuantitativeInputs'
 import { DiagnosisList } from '@/components/DiagnosisCard'
 import { ProgressionSuggestion } from '@/components/ProgressionSuggestion'
 import { SeriesChart } from '@/components/SeriesChart'
-import { FrequencyPicker } from '@/components/FrequencyPicker'
 import { NoteEditor } from '@/components/HabitCard'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { useFormError } from '@/components/ui/form-error'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Select } from '@/components/ui/select'
 import { withId, db, useSettings } from '@/db'
 import {
   failureNote,
   habitCalendar,
-  changeRule,
   weekday,
   isOpenDiagnosis,
   logicalDay,
@@ -35,7 +31,6 @@ import {
   type Day,
   type PeriodStatus,
   type HabitEvaluation,
-  type Frequency,
   type Habit,
   type Law,
   type New,
@@ -62,7 +57,10 @@ const STYLE: Record<PeriodStatus, string> = {
   paused: 'border-transparent bg-[repeating-linear-gradient(135deg,var(--input)_0_1px,transparent_1px_6px)] text-muted-foreground',
 }
 
-/** A habit's detail: strength, heatmap, minimum/full, a calendar to edit any past day, and frequency change. */
+/**
+ * A habit's detail in three zones: its state (streak, diagnosis, suggestion), the calendar to edit any past day, and
+ * "Progress and settings" folded (strength, heatmap, minimum/full, how often). Editing lives in the header.
+ */
 export default function HabitDetailScreen() {
   const { t } = useTranslation()
   const { id = '' } = useParams()
@@ -94,7 +92,14 @@ export default function HabitDetailScreen() {
   return (
     <div className="space-y-8">
       <header className="space-y-1">
-        <ScreenHeader title={data.habit.name} />
+        <ScreenHeader
+          title={data.habit.name}
+          action={
+            <Link to={`/habit/${id}/edit`} aria-label={t('wizard.edit')} className={buttonVariants({ variant: 'ghost', className: 'min-w-11 shrink-0 px-0 text-primary' })}>
+              <Pencil aria-hidden />
+            </Link>
+          }
+        />
         {/* In the background: the streak is a reference, not the main thing. */}
         <p className="text-sm text-muted-foreground">
           {t('recovery.streak', { ...evaluation.streak })}
@@ -106,16 +111,28 @@ export default function HabitDetailScreen() {
       {!data.habit.archived && (
         <ProgressionSuggestion habit={data.habit} suggestion={progressionSuggestion({ ...data, habit: data.habit, now, settings })} settings={settings} />
       )}
-      <Strength evaluation={evaluation} today={logicalDay(now, settings.dayCutoff)} />
-      <Heatmap habit={data.habit} logs={data.logs} now={now} settings={settings} />
-      {/* When avoiding there are no versions: every clean day is full. */}
-      {data.habit.type !== 'avoid' && <Ratio {...evaluation.ratio} />}
       <Calendar habit={data.habit} logs={data.logs} settings={settings} />
-      {/* When avoiding, the period is always the day. */}
-      {data.habit.type !== 'avoid' && <ChangeFrequency key={data.habit.id} habit={data.habit} settings={settings} />}
-      <Link to={`/habit/${id}/edit`} className={buttonVariants({ variant: 'secondary', className: 'w-full' })}>
-        {t('wizard.edit')}
-      </Link>
+      {/* Context, read now and then: folded so the calendar is the only grid of days on screen. */}
+      <details className="group rounded-lg border bg-card">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-4 py-2 outline-none focus-visible:ring-[3px] focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+          <h2 className="flex-1 text-xl font-bold">
+            {t('habitDetail.progress')}
+          </h2>
+          <ChevronDown aria-hidden className="size-5 shrink-0 text-muted-foreground motion-safe:transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="space-y-8 px-4 pt-2 pb-4">
+          <Strength evaluation={evaluation} today={logicalDay(now, settings.dayCutoff)} />
+          <Heatmap habit={data.habit} logs={data.logs} now={now} settings={settings} />
+          {/* When avoiding there are no versions: every clean day is full. */}
+          {data.habit.type !== 'avoid' && <Ratio {...evaluation.ratio} />}
+          {/* One owner per rule (D-03): the frequency is edited only in the habit's edit. When avoiding, the period is always the day. */}
+          {data.habit.type !== 'avoid' && (
+            <Link to={`/habit/${id}/edit?step=frequency`} className={buttonVariants({ variant: 'secondary', className: 'w-full' })}>
+              {t('habit.frequency')}
+            </Link>
+          )}
+        </div>
+      </details>
     </div>
   )
 }
@@ -125,9 +142,9 @@ function Strength({ evaluation: { strength }, today }: { evaluation: HabitEvalua
   const points = strength.map((p) => ({ day: p.day, value: Math.round(p.value * 100) }))
   return (
     <section aria-labelledby="strength" className="space-y-3">
-      <h2 id="strength" className="text-xl font-bold">
+      <h3 id="strength" className="text-lg font-bold">
         {t('habitDetail.strength')}
-      </h2>
+      </h3>
       <p className="text-sm text-muted-foreground">{t('habitDetail.strengthHelp')}</p>
       {points.length ? (
         <SeriesChart
@@ -167,9 +184,9 @@ function Heatmap({ habit, logs, now, settings }: { habit: Habit; logs: Log[]; no
   const statuses = (['done_full', 'done_minimum', 'failed', 'skipped', 'paused'] as const).filter((s) => habit.type !== 'avoid' || s !== 'done_minimum')
   return (
     <section aria-labelledby="heatmap" className="space-y-3">
-      <h2 id="heatmap" className="text-xl font-bold">
+      <h3 id="heatmap" className="text-lg font-bold">
         {t('habitDetail.heatmap')}
-      </h2>
+      </h3>
       <p className="text-sm text-muted-foreground">
         {t('habitDetail.heatmapHelp')} {formatDay(map.start, i18n.language)} – {formatDay(map.end, i18n.language)}
       </p>
@@ -195,9 +212,9 @@ function Ratio({ minimum, full }: { minimum: number; full: number }) {
   const total = minimum + full
   return (
     <section aria-labelledby="ratio" className="space-y-3">
-      <h2 id="ratio" className="text-xl font-bold">
+      <h3 id="ratio" className="text-lg font-bold">
         {t('habitDetail.ratio')}
-      </h2>
+      </h3>
       {total ? (
         <>
           <div aria-hidden className="flex h-3 overflow-hidden rounded-full">
@@ -245,7 +262,6 @@ function Calendar({ habit, logs, settings }: { habit: Habit; logs: Log[]; settin
           <ChevronRight aria-hidden />
         </Button>
       </div>
-      <p className="text-sm text-muted-foreground">{t('habit.help')}</p>
 
       <div className="grid grid-cols-7 gap-1 text-center">
         {[1, 2, 3, 4, 5, 6, 7].map((d) => (
@@ -286,18 +302,25 @@ function Calendar({ habit, logs, settings }: { habit: Habit; logs: Log[]; settin
         })}
       </div>
 
-      <ul aria-label={t('habit.legend')} className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
-        {(['done_full', 'done_minimum', 'failed', 'in_progress', 'skipped', 'paused'] as const)
-          .filter((s) => habit.type !== 'avoid' || s !== 'done_minimum')
-          .map((s) => (
-            <li key={s} className="flex items-center gap-2">
-              <span aria-hidden className={cn('size-5 rounded border-2', STYLE[s])} />
-              {statusName(s)}
-            </li>
-          ))}
-      </ul>
-
       {day && <EditDay key={day.day} habit={habit} day={day} title={longDate(day.day)} statusName={statusName} settings={settings} />}
+
+      {/* Read once, so folded and below the editor: the grid and the selected day fit on one screen. The cells already pair color with shape. */}
+      <details className="text-sm">
+        <summary className="flex min-h-11 cursor-pointer items-center rounded-md px-1 font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-ring">
+          {t('habit.legendToggle')}
+        </summary>
+        <p className="pt-2 text-muted-foreground">{t('habit.help')}</p>
+        <ul aria-label={t('habit.legend')} className="flex flex-wrap gap-x-4 gap-y-2 pt-2">
+          {(['done_full', 'done_minimum', 'failed', 'in_progress', 'skipped', 'paused'] as const)
+            .filter((s) => habit.type !== 'avoid' || s !== 'done_minimum')
+            .map((s) => (
+              <li key={s} className="flex items-center gap-2">
+                <span aria-hidden className={cn('size-5 rounded border-2', STYLE[s])} />
+                {statusName(s)}
+              </li>
+            ))}
+        </ul>
+      </details>
     </section>
   )
 }
@@ -321,6 +344,7 @@ function EditDay({
 }) {
   const { t, i18n } = useTranslation()
   const [noteFor, setNoteFor] = useState<string>()
+  const [menuFor, setMenuFor] = useState<string>()
   // Async, not the bare Dexie promise: a failed write reaches `SaveFailure` instead of vanishing.
   const save = async (log: New<Log>) => void (await db.logs.add(withId<Log>(log)))
   // Minimum, full and value have no rule to apply: they're written as is.
@@ -345,39 +369,47 @@ function EditDay({
             const other = l.type === 'minimum' ? 'full' : 'minimum'
             return (
               <li key={l.id} className="space-y-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span id={`log-${l.id}`} className="flex-1 font-semibold">
+                {/* One visible action per log; the rest behind "⋯" so logging stays the zone's only strong button. */}
+                <div className="flex items-center gap-1">
+                  <span id={`log-${l.id}`} className="min-w-0 flex-1 font-semibold">
                     {l.type === 'value' ? `${l.value?.toLocaleString(i18n.language)} ${q?.unit}` : t(`habit.type.${l.type}`)}
                     {(l.reason ?? l.trigger) && <span className="font-normal text-muted-foreground"> · {l.reason ?? l.trigger}</span>}
                     {l.note && <span className="block font-normal break-words text-muted-foreground">{l.note}</span>}
                   </span>
-                  {isVote(l) && (
-                    <Button variant="secondary" onClick={async () => {
-                        await db.logs.update(l.id, { type: other })
-                      }}
-                    >
-                      {t(`habit.switchTo.${other}`)}
-                    </Button>
-                  )}
-                  <Button
-                    id={`note-button-${l.id}`}
-                    variant="ghost"
-                    aria-describedby={`log-${l.id}`}
-                    aria-expanded={noteFor === l.id}
-                    onClick={() => setNoteFor(noteFor === l.id ? undefined : l.id)}
-                  >
-                    {t(l.note ? 'today.editNote' : 'today.addNote')}
-                  </Button>
                   <Button variant="ghost" aria-describedby={`log-${l.id}`} onClick={async () => (await db.logs.delete(l.id), focusById('day-title'))}>
                     {t('habit.undo')}
                   </Button>
+                  <Button
+                    id={`log-menu-${l.id}`}
+                    variant="ghost"
+                    className="min-w-11 px-0"
+                    aria-label={t('habit.logOptions')}
+                    aria-describedby={`log-${l.id}`}
+                    aria-expanded={menuFor === l.id}
+                    aria-controls={`log-actions-${l.id}`}
+                    onClick={() => setMenuFor(menuFor === l.id ? undefined : l.id)}
+                  >
+                    <Ellipsis aria-hidden />
+                  </Button>
                 </div>
+                {menuFor === l.id && (
+                  <div id={`log-actions-${l.id}`} className="flex flex-wrap gap-2">
+                    {isVote(l) && (
+                      <Button variant="secondary" aria-describedby={`log-${l.id}`} onClick={async () => void (await db.logs.update(l.id, { type: other }))}>
+                        {t(`habit.switchTo.${other}`)}
+                      </Button>
+                    )}
+                    <Button variant="secondary" aria-describedby={`log-${l.id}`} onClick={() => (setMenuFor(undefined), setNoteFor(l.id))}>
+                      {t(l.note ? 'today.editNote' : 'today.addNote')}
+                    </Button>
+                  </div>
+                )}
                 {noteFor === l.id && (
                   <NoteEditor
                     log={l}
                     onClose={() => {
                       setNoteFor(undefined)
-                      focusById(`note-button-${l.id}`)
+                      focusById(`log-menu-${l.id}`)
                     }}
                   />
                 )}
@@ -417,6 +449,9 @@ function NoteFailure({ habitId, period }: { habitId: string; period: Day }) {
   return <FailureForm key={`${habitId} ${period}`} habitId={habitId} period={period} existing={notes[0]} />
 }
 
+const lawOption =
+  'flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-md border px-3 py-2 has-[:checked]:border-primary has-[:checked]:bg-accent has-[:checked]:font-bold has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring'
+
 function FailureForm({ habitId, period, existing }: { habitId: string; period: Day; existing?: FailureNote }) {
   const { t } = useTranslation()
   const [law, setLaw] = useState(existing?.law ? String(existing.law) : '')
@@ -438,17 +473,22 @@ function FailureForm({ habitId, period, existing }: { habitId: string; period: D
         {t('recovery.record')}
       </h4>
       <p className="text-sm text-muted-foreground">{t('recovery.recordHelp')}</p>
-      <div className="space-y-2">
-        <Label htmlFor="law">{t('recovery.law')}</Label>
-        <Select id="law" value={law} onChange={(e) => (setLaw(e.target.value), setSaved(false))}>
-          <option value="">{t('recovery.noLaw')}</option>
-          {[1, 2, 3, 4].map((l) => (
-            <option key={l} value={l}>
-              {t(`recovery.laws.${l}`)}
-            </option>
+      {/* Short options, the same causes as the diagnosis, as radios that wrap: a native select cuts them at large text sizes.
+          The law each one belongs to goes underneath. */}
+      <fieldset aria-describedby="law-hint" className="space-y-2">
+        <legend className="mb-2 text-sm leading-snug font-semibold">{t('recovery.law')}</legend>
+        <div className="flex flex-wrap gap-2">
+          {['', '1', '2', '3', '4'].map((l) => (
+            <label key={l} className={lawOption}>
+              <input type="radio" name="law" value={l} className="size-5 shrink-0 accent-primary" checked={law === l} onChange={() => (setLaw(l), setSaved(false))} />
+              <span className="min-w-0 break-words hyphens-auto">{l ? t(`diagnosis.causes.${l}`) : t('recovery.noLaw')}</span>
+            </label>
           ))}
-        </Select>
-      </div>
+        </div>
+        <p id="law-hint" className="text-sm text-muted-foreground empty:hidden">
+          {law && t(`recovery.lawHint.${law}`)}
+        </p>
+      </fieldset>
       <div className="space-y-2">
         <Label htmlFor="failure-note">{t('recovery.note')}</Label>
         <Input id="failure-note" value={note} onChange={(e) => (setNote(e.target.value), setSaved(false))} />
@@ -458,37 +498,6 @@ function FailureForm({ habitId, period, existing }: { habitId: string; period: D
       </Button>
       <p aria-live="polite" className="text-sm font-semibold text-primary">
         {saved && t('recovery.saved')}
-      </p>
-    </form>
-  )
-}
-
-function ChangeFrequency({ habit, settings }: { habit: Habit; settings: Settings }) {
-  const { t } = useTranslation()
-  const [frequency, setFrequency] = useState<Frequency>(habit.frequency)
-  const [saved, setSaved] = useState(false)
-  const { form, message } = useFormError()
-  const unchanged = JSON.stringify(frequency) === JSON.stringify(habit.frequency)
-
-  const save = async (e: FormEvent) => {
-    e.preventDefault()
-    await db.habits.put(changeRule({ habit, rule: { frequency }, now: new Date(), settings }))
-    setSaved(true)
-  }
-
-  return (
-    <form onSubmit={save} {...form} aria-labelledby="change-frequency" className="space-y-4">
-      <h2 id="change-frequency" className="text-xl font-bold">
-        {t('habit.frequency')}
-      </h2>
-      <p className="text-sm text-muted-foreground">{t('habit.frequencyHelp')}</p>
-      <FrequencyPicker value={frequency} onChange={(f) => (setFrequency(f), setSaved(false))} periodOnly={habit.type === 'quantitative'} />
-      {message}
-      <Button type="submit" disabled={unchanged}>
-        {t('habit.saveFrequency')}
-      </Button>
-      <p aria-live="polite" className="text-sm font-semibold text-primary">
-        {saved && t('habit.frequencySaved')}
       </p>
     </form>
   )

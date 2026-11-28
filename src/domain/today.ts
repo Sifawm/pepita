@@ -126,6 +126,16 @@ export function tap({
   return { type: 'log', log: { habitId: habit.id, day, type: version } }
 }
 
+/** The amount this habit is logged with most often (1 before any): the one-tap shortcut on its card. Ties go to the oldest. */
+export function usualValue(habitId: string, logs: Log[]): number {
+  const counts = new Map<number, number>()
+  for (const l of logs) if (l.habitId === habitId && l.type === 'value' && l.value) counts.set(l.value, (counts.get(l.value) ?? 0) + 1)
+  let best = 1
+  let most = 0
+  for (const [value, n] of counts) if (n > most) [best, most] = [value, n]
+  return best
+}
+
 /**
  * Adds an amount to a quantitative habit on the logical day. `vote`: it meets the period
  * (to celebrate it); never with "at most", because that's met at close.

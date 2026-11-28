@@ -2,12 +2,12 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { GlobalPause } from '@/components/Pauses'
 import { RemindersSection } from '@/components/Reminders'
-import BackupSection from '@/components/BackupSection'
+import BackupSection, { RestoreBackup } from '@/components/BackupSection'
 import { buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { saveSettings, useSettings } from '@/db'
-import { LanguagePicker } from '@/screens/Onboarding'
+import { LanguageSelect } from '@/screens/Onboarding'
 import { ScreenHeader } from '@/components/ScreenHeader'
 
 export default function SettingsScreen() {
@@ -18,7 +18,11 @@ export default function SettingsScreen() {
   return (
     <div className="space-y-6">
       <ScreenHeader title={t('settings.title')} />
-      <div className="space-y-2">
+      {/* Every block under its own heading; what replaces data goes last, apart. */}
+      <section aria-labelledby="day-title" className="space-y-2">
+        <h2 id="day-title" className="text-xl font-bold">
+          {t('settings.day')}
+        </h2>
         <Label htmlFor="day-cutoff">{t('settings.dayCutoff')}</Label>
         <Input
           id="day-cutoff"
@@ -34,12 +38,12 @@ export default function SettingsScreen() {
         <p id="day-cutoff-help" className="text-sm text-muted-foreground">
           {t('settings.dayCutoffHelp', { time: settings.dayCutoff })}
         </p>
-      </div>
+      </section>
       <section aria-labelledby="language-title" className="space-y-3">
         <h2 id="language-title" className="text-xl font-bold">
           {t('settings.language')}
         </h2>
-        <LanguagePicker legend={t('settings.language')} />
+        <LanguageSelect labelledBy="language-title" />
       </section>
       <GlobalPause />
       <RemindersSection />
@@ -53,6 +57,7 @@ export default function SettingsScreen() {
           {t('onboarding.repeat')}
         </Link>
       </section>
+      <RestoreBackup />
     </div>
   )
 }

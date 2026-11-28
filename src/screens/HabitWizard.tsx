@@ -1,12 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Archive, ArchiveRestore, Sparkles } from 'lucide-react'
+import { Archive, ArchiveRestore, ChevronDown, Sparkles } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useParams, useSearchParams } from 'react-router'
+import { useBlocker, useNavigate, useParams, useSearchParams, type Blocker } from 'react-router'
 import { DeleteHabit } from '@/components/DeleteHabit'
 import { QuantitativeFields } from '@/components/QuantitativeInputs'
 import { FrequencyPicker } from '@/components/FrequencyPicker'
-import { ScreenHeader } from '@/components/ScreenHeader'
+import { ScreenHeader, StepProgress, useBackToOrigin } from '@/components/ScreenHeader'
 import { Button } from '@/components/ui/button'
 import { useFormError } from '@/components/ui/form-error'
 import { Input } from '@/components/ui/input'
@@ -15,7 +15,7 @@ import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { withId, db, useSettings } from '@/db'
 import { possibleAnchors, editHabit, intentionPhrase, newHabit, nextOrder, type HabitFields, type When, type Habit, type Identity, type Intention, type InverseLaws, type HabitType } from '@/domain'
-import { identityName, phraseText } from '@/lib/utils'
+import { focusById, identityName, phraseText } from '@/lib/utils'
 
 /** The inverse laws go loose: each one is a step that can be skipped on its own. */
 type Draft = Omit<HabitFields, 'inverseLaws'> & InverseLaws & { type: HabitType }
@@ -133,7 +133,13 @@ export default function HabitWizardScreen() {
   )
 }
 
-/** Onboarding uses it too, with fewer steps and its own ending. */
+/** Two drafts are the same when they only differ in fields left empty ('' or blank lines count as nothing). */
+const comparable = (d: Draft) => JSON.stringify(d, (_, v) => (v === '' || (Array.isArray(v) && v.every((x) => x === '')) ? undefined : v))
+
+/**
+ * Onboarding uses it too, with fewer steps and its own ending. Creating, it's a wizard that teaches one step at a time;
+ * editing (`habit`), the same `STEPS` are sections of a single page with one "Save" (W-01): nothing to walk through.
+ */
 export function Wizard({
   initial,
   habit,
@@ -150,23 +156,24 @@ export function Wizard({
   habit?: Habit
   identities: Identity[]
   habits: Habit[]
-  /** `?step=<key>`: opens that step directly (the diagnosis uses it). */
+  /** `?step=<key>`: opens that step directly (the diagnosis and the review use it). Editing, its section comes unfolded and focused. */
   step?: string
   onSave: (draft: Draft) => Promise<void>
   /** Only these `STEPS` (all by default). */
   steps?: string[]
   title?: string
-  /** "Back" from the first step; by default, "Cancel" goes back to Today. */
+  /** "Back" from the first step; by default, the route's "back" (Today). */
   onBack?: () => void
-  /** After saving; by default, goes back to Today. */
+  /** After saving; by default, back to Today (creating) or to where the edit was opened from. */
   onFinish?: () => void
 }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const [draft, setDraft] = useState(initial)
   const update = (changes: Partial<Draft>) => setDraft((d) => ({ ...d, ...changes }))
+  const editing = !!habit
   const anchors = possibleAnchors(habit?.id, habits)
-  const props = { draft, update, identities, habits, anchors, editing: !!habit, titleId: 'step-title' }
+  const props = { draft, update, identities, habits, anchors, editing, titleId: 'step-title' }
   const steps = STEPS.filter((s) => (!stepKeys || stepKeys.includes(s.key)) && (!s.visible || s.visible(props)))
   const [n, setStep] = useState(() => Math.max(0, steps.findIndex((s) => s.key === requestedStep)))
   const { form: validation, message, clear } = useFormError()
@@ -174,24 +181,47 @@ export function Wizard({
   const setN = (i: number) => (clear(), setStep(i))
   const step = steps[n]
   const isLast = n === steps.length - 1
-  const back = n > 0 ? () => setN(n - 1) : onBack
-  const heading = title ?? t(habit ? 'wizard.edit' : 'new.title')
+  const backToOrigin = useBackToOrigin(habit ? `/habit/${habit.id}` : '/')
+  const back = editing ? backToOrigin : n > 0 ? () => setN(n - 1) : onBack
+  // Editing, the title is the habit: a section opened from a link (`?step=`) still says which habit it changes.
+  const heading = title ?? (habit ? habit.name : t('new.title'))
 
   // When the step changes, focus goes to its title (on open, the name field takes it).
   const titleRef = useRef<HTMLHeadingElement>(null)
-  // Opened on a requested step, focus starts on its title too.
-  const previous = useRef(0)
+  const previous = useRef(n)
   useEffect(() => {
     if (previous.current !== n) titleRef.current?.focus()
     previous.current = n
   }, [n])
+  // Editing from a link (the review, the diagnosis): its section's summary takes focus, after the header's own.
+  useEffect(() => {
+    if (editing && requestedStep) document.querySelector<HTMLElement>(`#section-${requestedStep} > summary`)?.focus()
+  }, [editing, requestedStep])
 
   const form = useRef<HTMLFormElement>(null)
   // Saved once: a double tap or a held Enter would create the habit twice. Only a failed save lets it try again.
+  // Also set right before leaving on purpose (archive, delete), so the guard below lets it go.
   const saved = useRef(false)
+  // W-05: leaving with unsaved changes asks first, whatever the way out (back, the settings gear, the browser's back).
+  const dirty = comparable(draft) !== comparable(initial)
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && !saved.current && currentLocation.pathname !== nextLocation.pathname)
+  // Out of the app's reach (a reload, closing the tab, "back" past the app), the browser asks instead.
+  useEffect(() => {
+    if (!dirty) return
+    const ask = (e: BeforeUnloadEvent) => e.preventDefault()
+    window.addEventListener('beforeunload', ask)
+    return () => window.removeEventListener('beforeunload', ask)
+  }, [dirty])
+
   const finish = async () => {
     if (saved.current) return
-    if (!draft.name.trim()) return setN(0)
+    if (!draft.name.trim()) {
+      if (!editing) return setN(0)
+      document.getElementById('section-name')?.setAttribute('open', '')
+      return focusById('name')
+    }
+    // A folded field can't take focus: its section unfolds first so the sentence can point at it.
+    form.current?.querySelector(':invalid')?.closest('details')?.setAttribute('open', '')
     // "Save" from a half-done step: let the browser flag the missing field.
     if (!form.current?.reportValidity()) return
     saved.current = true
@@ -202,6 +232,7 @@ export function Wizard({
       throw e
     }
     if (onFinish) onFinish()
+    else if (editing) backToOrigin()
     else navigate('/')
   }
   const next = (e?: FormEvent) => {
@@ -213,72 +244,153 @@ export function Wizard({
     update(Object.fromEntries(step.fields.map((f) => [f, initial[f]])))
     next()
   }
+  const guard = blocker.state === 'blocked' && <LeaveGuard blocker={blocker} />
+
+  if (editing)
+    return (
+      <div className="space-y-6">
+        <ScreenHeader title={heading} onBack={back} />
+        <form
+          ref={form}
+          onSubmit={(e) => {
+            e.preventDefault()
+            void finish()
+          }}
+          {...validation}
+          className="space-y-6"
+        >
+          <p className="text-sm font-semibold text-primary">{t('wizard.edit')}</p>
+          <div className="space-y-3">
+            {steps.map((s) => (
+              <details key={s.key} id={`section-${s.key}`} open={s.key === requestedStep} className="group rounded-lg border bg-card">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-4 py-2 outline-none focus-visible:ring-[3px] focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                  <h2 id={`${s.key}-title`} className="flex-1 text-lg font-bold">
+                    {t(`wizard.${s.key}.title`)}
+                  </h2>
+                  <ChevronDown aria-hidden className="size-5 shrink-0 text-muted-foreground motion-safe:transition-transform group-open:rotate-180" />
+                </summary>
+                <div className="space-y-4 border-t p-4">
+                  <PepitaSays step={s.key} />
+                  <s.Field {...props} titleId={`${s.key}-title`} />
+                </div>
+              </details>
+            ))}
+          </div>
+          {message}
+          <Button type="submit" className="w-full">
+            {t('wizard.save')}
+          </Button>
+        </form>
+
+        {/* Archive and delete stay folded: editing never shows a destructive action. */}
+        <details className="group rounded-lg border">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-4 py-2 font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+            <span className="flex-1">{t('habit.more')}</span>
+            <ChevronDown aria-hidden className="size-5 shrink-0 text-muted-foreground motion-safe:transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="space-y-3 border-t p-4">
+            <p className="text-muted-foreground">{t('habit.archiveHelp')}</p>
+            <Button
+              variant="secondary"
+              className="w-full"
+              onClick={async () => {
+                await db.habits.update(habit.id, { archived: !habit.archived })
+                saved.current = true
+                navigate(habit.archived ? '/' : '/archived')
+              }}
+            >
+              {habit.archived ? <ArchiveRestore aria-hidden /> : <Archive aria-hidden />}
+              {t(habit.archived ? 'habit.restore' : 'habit.archive')}
+            </Button>
+            <DeleteHabit habit={habit} onDelete={() => ((saved.current = true), navigate('/'))} />
+          </div>
+        </details>
+        {guard}
+      </div>
+    )
 
   return (
     <div className="space-y-6">
       <ScreenHeader title={heading} onBack={back} />
       <form ref={form} onSubmit={next} {...validation} className="space-y-6">
-        <header className="space-y-1">
-          <p className="text-muted-foreground">{t('wizard.step', { n: n + 1, total: steps.length })}</p>
-        </header>
+        <StepProgress n={n + 1} total={steps.length} />
 
         <section className="space-y-4">
           <h2 id="step-title" ref={titleRef} tabIndex={-1} className="text-xl font-bold outline-none">
             {t(`wizard.${step.key}.title`)}
           </h2>
-          <p className="flex gap-2 rounded-lg bg-accent p-3 text-accent-foreground">
-            <Sparkles aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />
-            <span>
-              <span className="sr-only">{t('wizard.pepita')} </span>
-              {t(`wizard.${step.key}.help`)}
-            </span>
-          </p>
+          <PepitaSays step={step.key} />
           <step.Field {...props} />
           {message}
         </section>
 
+        {/* One filled button per step (W-02): skipping is a quiet text action. */}
         <div className="flex flex-col gap-3">
-          <Button type="submit">{t(isLast ? (habit ? 'wizard.save' : 'new.create') : 'wizard.next')}</Button>
+          <Button type="submit">{t(isLast ? 'new.create' : 'wizard.next')}</Button>
           {step.optional && (
-            <Button type="button" variant="secondary" onClick={notNow}>
+            <Button type="button" variant="ghost" onClick={notNow}>
               {t('wizard.notNow')}
-            </Button>
-          )}
-          {/* When editing, it can be saved from any step. */}
-          {habit && !isLast && (
-            <Button type="button" variant="secondary" onClick={finish}>
-              {t('wizard.save')}
             </Button>
           )}
         </div>
       </form>
-
-      {habit && (
-        <section className="space-y-3 border-t pt-6">
-          <h2 className="text-xl font-bold">{t('habit.more')}</h2>
-          <p className="text-muted-foreground">{t('habit.archiveHelp')}</p>
-          <Button
-            variant="secondary"
-            className="w-full"
-            onClick={async () => {
-              await db.habits.update(habit.id, { archived: !habit.archived })
-              navigate(habit.archived ? '/' : '/archived')
-            }}
-          >
-            {habit.archived ? <ArchiveRestore aria-hidden /> : <Archive aria-hidden />}
-            {t(habit.archived ? 'habit.restore' : 'habit.archive')}
-          </Button>
-          <DeleteHabit habit={habit} onDelete={() => navigate('/')} />
-        </section>
-      )}
+      {guard}
     </div>
   )
 }
 
-function NameStep({ draft, update, titleId }: StepProps) {
+function PepitaSays({ step }: { step: string }) {
   const { t } = useTranslation()
   return (
-    <Input aria-labelledby={titleId} value={draft.name} onChange={(e) => update({ name: e.target.value })} placeholder={t('new.example')} required autoFocus autoComplete="off" />
+    <p className="flex gap-2 rounded-lg bg-accent p-3 text-accent-foreground">
+      <Sparkles aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />
+      <span>
+        <span className="sr-only">{t('wizard.pepita')} </span>
+        {t(`wizard.${step}.help`)}
+      </span>
+    </p>
+  )
+}
+
+/** Asks before a way out throws away the draft. Focus starts on staying; Escape stays too. */
+function LeaveGuard({ blocker }: { blocker: Blocker }) {
+  const { t } = useTranslation()
+  const ref = useRef<HTMLDialogElement>(null)
+  const leaving = useRef(false)
+  useEffect(() => {
+    if (!ref.current?.open) ref.current?.showModal()
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      role="alertdialog"
+      aria-labelledby="leave-title"
+      aria-describedby="leave-text"
+      onClose={() => !leaving.current && blocker.reset?.()}
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg border bg-card p-6 text-card-foreground backdrop:bg-black/50"
+    >
+      <div className="space-y-4">
+        <h2 id="leave-title" className="text-xl font-bold">
+          {t('wizard.leave.title')}
+        </h2>
+        <p id="leave-text">{t('wizard.leave.text')}</p>
+        <div className="flex flex-col gap-3">
+          <Button autoFocus onClick={() => ref.current?.close()}>
+            {t('wizard.leave.stay')}
+          </Button>
+          <Button variant="ghost" onClick={() => ((leaving.current = true), blocker.proceed?.())}>
+            {t('wizard.leave.discard')}
+          </Button>
+        </div>
+      </div>
+    </dialog>
+  )
+}
+
+function NameStep({ draft, update, titleId, editing }: StepProps) {
+  const { t } = useTranslation()
+  return (
+    <Input id="name" aria-labelledby={titleId} value={draft.name} onChange={(e) => update({ name: e.target.value })} placeholder={t('new.example')} required autoFocus={!editing} autoComplete="off" />
   )
 }
 
@@ -346,8 +458,15 @@ function InverseLawStep({ draft, update, titleId, field }: StepProps & { field: 
   )
 }
 
-function FrequencyStep({ draft, update }: StepProps) {
-  return <FrequencyPicker value={draft.frequency} onChange={(frequency) => update({ frequency })} periodOnly={draft.type === 'quantitative'} />
+function FrequencyStep({ draft, update, editing }: StepProps) {
+  const { t } = useTranslation()
+  return (
+    <>
+      <FrequencyPicker value={draft.frequency} onChange={(frequency) => update({ frequency })} periodOnly={draft.type === 'quantitative'} />
+      {/* The only place the rule changes (D-03): say what happens to the days already closed. */}
+      {editing && <p className="text-sm text-muted-foreground">{t('habit.frequencyHelp')}</p>}
+    </>
+  )
 }
 
 function VersionsStep({ draft, update }: StepProps) {

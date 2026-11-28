@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_SETTINGS, changeRule, buildToday, editHabit, evaluateHabit, newHabit, summarizeIdentities, addValue, type Quantitative, type Frequency, type Habit, type Identity, type Log } from '.'
+import { DEFAULT_SETTINGS, changeRule, buildToday, editHabit, evaluateHabit, newHabit, summarizeIdentities, addValue, usualValue, type Quantitative, type Frequency, type Habit, type Identity, type Log } from '.'
 
 const local = (y: number, month: number, d: number, h: number, min = 0) => new Date(y, month - 1, d, h, min)
 const settings = DEFAULT_SETTINGS
@@ -227,5 +227,16 @@ describe('Today with a quantitative habit', () => {
     const logs = [value('2026-03-02', 25), value('2026-03-03', 5), value('2026-03-04', 1), value('2026-03-04', 5)]
     const [summary] = summarizeIdentities({ identities: [general], habits: [pages], logs, now: local(2026, 3, 4, 12), settings })
     expect(summary).toMatchObject({ votes: 3, votesToday: 1 })
+  })
+})
+
+describe('usualValue', () => {
+  const value = (habitId: string, v: number): Log => ({ id: `${habitId}-${v}-${Math.random()}`, createdAt: '', habitId, day: '2026-03-02', type: 'value', value: v })
+  it('is 1 before any value is logged', () => {
+    expect(usualValue('h', [])).toBe(1)
+  })
+  it('is the most frequent amount of this habit only; a tie keeps the oldest', () => {
+    expect(usualValue('h', [value('h', 5), value('h', 2), value('h', 2), value('other', 9), value('other', 9), value('other', 9)])).toBe(2)
+    expect(usualValue('h', [value('h', 5), value('h', 2)])).toBe(5)
   })
 })

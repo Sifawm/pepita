@@ -14,9 +14,6 @@ export default function BackupSection() {
   const { t, i18n } = useTranslation()
   const settings = useSettings()
   const persistent = usePersistentStorage()
-  const fileInput = useRef<HTMLInputElement>(null)
-  const [error, setError] = useState<ImportError>()
-  const [pending, setPending] = useState<AppData>()
   const [notice, setNotice] = useState('')
 
   const exportJson = async () => {
@@ -30,23 +27,6 @@ export default function BackupSection() {
   const exportCsv = async () => {
     // The BOM makes spreadsheets read accented characters correctly.
     download(`pepita-logs-${localToday(new Date())}.csv`, ['﻿', logsCsv(await readAllData())], 'text/csv;charset=utf-8')
-  }
-
-  const onFileChosen = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    e.target.value = '' // so the same file can be chosen again
-    if (!file) return
-    setNotice('')
-    const result = importBackup(await file.text())
-    setError(result.ok ? undefined : result.error)
-    setPending(result.ok ? result.data : undefined)
-  }
-
-  const replace = async () => {
-    if (!pending) return
-    await replaceAllData(pending)
-    setPending(undefined)
-    setNotice(t('backups.imported'))
   }
 
   const last = settings?.lastBackup
@@ -72,15 +52,59 @@ export default function BackupSection() {
           <FileSpreadsheet aria-hidden />
           {t('backups.exportCsv')}
         </Button>
-        <Button variant="secondary" onClick={() => fileInput.current?.click()} aria-describedby="import-help">
-          <Upload aria-hidden />
-          {t('backups.import')}
-        </Button>
-        <input ref={fileInput} type="file" accept=".json,application/json" hidden onChange={onFileChosen} />
-        <p id="import-help" className="text-sm text-muted-foreground">
-          {t('backups.importHelp')}
-        </p>
       </div>
+
+      <p role="status" className="font-semibold text-primary">
+        {notice}
+      </p>
+
+      <h2 className="pt-2 text-xl font-bold">{t('backups.storage')}</h2>
+      {persistent !== undefined && <p>{t(persistent === null ? 'backups.persistentUnavailable' : persistent ? 'backups.persistentYes' : 'backups.persistentNo')}</p>}
+    </section>
+  )
+}
+
+/**
+ * Restoring replaces everything: it lives apart, at the end of Settings, away from the buttons that only save.
+ * Nothing changes until the confirmation.
+ */
+export function RestoreBackup() {
+  const { t } = useTranslation()
+  const fileInput = useRef<HTMLInputElement>(null)
+  const [error, setError] = useState<ImportError>()
+  const [pending, setPending] = useState<AppData>()
+  const [notice, setNotice] = useState('')
+
+  const onFileChosen = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = '' // so the same file can be chosen again
+    if (!file) return
+    setNotice('')
+    const result = importBackup(await file.text())
+    setError(result.ok ? undefined : result.error)
+    setPending(result.ok ? result.data : undefined)
+  }
+
+  const replace = async () => {
+    if (!pending) return
+    await replaceAllData(pending)
+    setPending(undefined)
+    setNotice(t('backups.imported'))
+  }
+
+  return (
+    <section aria-labelledby="restore-title" className="space-y-4 border-t pt-6">
+      <h2 id="restore-title" className="text-xl font-bold">
+        {t('backups.restoreTitle')}
+      </h2>
+      <p id="import-help" className="text-muted-foreground">
+        {t('backups.importHelp')}
+      </p>
+      <Button variant="destructive-ghost" className="w-full" onClick={() => fileInput.current?.click()} aria-describedby="import-help">
+        <Upload aria-hidden />
+        {t('backups.import')}
+      </Button>
+      <input ref={fileInput} type="file" accept=".json,application/json" hidden onChange={onFileChosen} />
 
       {error && (
         <p role="alert" className="rounded-lg border border-destructive p-4">
@@ -112,9 +136,6 @@ export default function BackupSection() {
       <p role="status" className="font-semibold text-primary">
         {notice}
       </p>
-
-      <h2 className="pt-2 text-xl font-bold">{t('backups.storage')}</h2>
-      {persistent !== undefined && <p>{t(persistent === null ? 'backups.persistentUnavailable' : persistent ? 'backups.persistentYes' : 'backups.persistentNo')}</p>}
     </section>
   )
 }

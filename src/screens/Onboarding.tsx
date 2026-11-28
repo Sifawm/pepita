@@ -1,15 +1,16 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Download, Share, Sparkles, SquarePlus } from 'lucide-react'
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { ScreenHeader } from '@/components/ScreenHeader'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Select } from '@/components/ui/select'
 import { withId, db, saveSettings, useSettings } from '@/db'
 import { newIdentity, newHabit, nextOrder, tap, type LanguageCode, type Habit, type Identity, type Log } from '@/domain'
 import { isIos, isInstalled, install, useInstallPrompt, usePersistentStorage } from '@/lib/install'
-import { cn } from '@/lib/utils'
+import { cn, focusById } from '@/lib/utils'
 import { Wizard } from '@/screens/HabitWizard'
 
 /** Languages are named in their own language. */
@@ -178,20 +179,18 @@ function OnboardingStep({
   extra?: ReactNode
 }) {
   const { t } = useTranslation()
-  // Each step mounts anew (`key`): focus goes to its title so the screen reader announces it.
-  const ref = useRef<HTMLHeadingElement>(null)
-  useEffect(() => ref.current?.focus(), [])
+  // Each step mounts anew (`key`): focus goes to its title (the page's h1, in the header) so the screen reader announces it.
+  useEffect(() => focusById('stage-title'), [])
   const submit = (e: FormEvent) => {
     e.preventDefault()
     onNext?.()
   }
   return (
     <form onSubmit={submit} className="space-y-6">
-      <ScreenHeader title={t('onboarding.title')} onBack={onBack} />
+      {/* One title per screen, and it names the step; "First steps" is only its label. */}
+      <ScreenHeader title={title} id="stage-title" onBack={onBack} />
       <header className="space-y-3">
-        <h2 id="stage-title" ref={ref} tabIndex={-1} className="text-xl font-bold outline-none">
-          {title}
-        </h2>
+        <p className="text-sm font-semibold text-primary">{t('onboarding.title')}</p>
         <p className="flex gap-2 rounded-lg bg-accent p-3 text-accent-foreground">
           <Sparkles aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />
           <span>
@@ -214,15 +213,22 @@ function OnboardingStep({
   )
 }
 
+/** Switches the whole app and saves the choice in Settings. */
+function useChooseLanguage() {
+  const { i18n } = useTranslation()
+  return async (code: LanguageCode) => (void i18n.changeLanguage(code), await saveSettings({ language: code }))
+}
+
 /**
- * Choose the language: suggests the browser's (i18next detects it) and, on choosing, switches the whole app and
- * saves it in Settings. Also in Settings: it can be changed at any time.
+ * Choose the language, as cards: suggests the browser's (i18next detects it) and, on choosing, switches the whole app and
+ * saves it in Settings. Settings has its own compact `LanguageSelect`: it can be changed at any time.
  */
-export function LanguagePicker({ legend }: { legend?: string }) {
+function LanguagePicker() {
   const { t, i18n } = useTranslation()
+  const choose = useChooseLanguage()
   return (
     <fieldset className="space-y-3">
-      <legend className="sr-only">{legend ?? t('onboarding.language.title')}</legend>
+      <legend className="sr-only">{t('onboarding.language.title')}</legend>
       {Object.entries(LANGUAGE_NAMES).map(([code, name]) => (
         <label
           key={code}
@@ -234,13 +240,28 @@ export function LanguagePicker({ legend }: { legend?: string }) {
             name="language"
             value={code}
             checked={i18n.resolvedLanguage === code}
-            onChange={async () => (void i18n.changeLanguage(code), await saveSettings({ language: code as LanguageCode }))}
+            onChange={() => choose(code as LanguageCode)}
             className="size-5 accent-primary outline-none"
           />
           {name}
         </label>
       ))}
     </fieldset>
+  )
+}
+
+/** The language as a single row, for Settings: a setting changed once in a while doesn't need a screen of cards. */
+export function LanguageSelect({ labelledBy }: { labelledBy: string }) {
+  const { i18n } = useTranslation()
+  const choose = useChooseLanguage()
+  return (
+    <Select aria-labelledby={labelledBy} value={i18n.resolvedLanguage} onChange={(e) => choose(e.target.value as LanguageCode)}>
+      {Object.entries(LANGUAGE_NAMES).map(([code, name]) => (
+        <option key={code} value={code} lang={code}>
+          {name}
+        </option>
+      ))}
+    </Select>
   )
 }
 

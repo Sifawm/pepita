@@ -12,6 +12,7 @@
   --card: #ffffff;
   --card-foreground: #1f2a24;
   --primary: #2f6b4f;
+  /* On Fill: text on the saturated fills (Cricket Green, Ember Red). */
   --primary-foreground: #ffffff;
   --secondary: #e9efe9;
   --secondary-foreground: #1f2a24;
@@ -20,6 +21,7 @@
   --accent: #e3efe7;
   --accent-foreground: #1f2a24;
   --destructive: #b42318;
+  --destructive-foreground: #ffffff;
   --border: #ddd6cb;
   --input: #8a8277;
   --ring: #2f6b4f;
@@ -40,6 +42,7 @@
     --accent: #23362c;
     --accent-foreground: #eef2ee;
     --destructive: #f2867c;
+    --destructive-foreground: #0f1a14;
     --border: #36413b;
     --input: #7d8a83;
     --ring: #7fcba3;
@@ -82,6 +85,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);

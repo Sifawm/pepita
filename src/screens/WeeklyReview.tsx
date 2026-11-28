@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronLeft, ChevronRight, Printer } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, Printer } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
@@ -83,47 +83,50 @@ export default function WeeklyReviewScreen() {
 
         <WeeklyNote key={week.start} week={week.start} initial={note} />
 
-        <section aria-labelledby="print" className="space-y-4 rounded-lg border bg-card p-4">
-          <div className="space-y-1">
-            <h2 id="print" className="text-xl font-bold">
-              {t('review.print.title')}
-            </h2>
+        {/* Used once in a while: folded, so it doesn't fill every weekly visit. Its choices live above, so folding keeps them. */}
+        <details className="group rounded-lg border bg-card">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-4 py-2 outline-none focus-visible:ring-[3px] focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+            <Printer aria-hidden className="size-5 shrink-0 text-primary" />
+            <h2 className="flex-1 text-xl font-bold">{t('review.print.title')}</h2>
+            <ChevronDown aria-hidden className="size-5 shrink-0 text-muted-foreground motion-safe:transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="space-y-4 border-t p-4">
             <p className="text-sm text-muted-foreground">{t('review.print.help')}</p>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="print-start">{t('review.print.from')}</Label>
-              <Input id="print-start" type="date" value={start} max={today} onChange={(e) => setPrinting({ ...printing, start: e.target.value })} />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="print-start">{t('review.print.from')}</Label>
+                <Input id="print-start" type="date" value={start} max={today} onChange={(e) => setPrinting({ ...printing, start: e.target.value })} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="print-end">{t('review.print.until')}</Label>
+                <Input id="print-end" type="date" value={end} min={start} onChange={(e) => setPrinting({ ...printing, end: e.target.value })} />
+              </div>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="print-end">{t('review.print.until')}</Label>
-              <Input id="print-end" type="date" value={end} min={start} onChange={(e) => setPrinting({ ...printing, end: e.target.value })} />
-            </div>
+            <fieldset className="space-y-1">
+              <legend className="mb-1 font-semibold">{t('review.print.include')}</legend>
+              {SECTIONS.map((s) => (
+                <label key={s} className="flex min-h-11 items-center gap-3">
+                  <input
+                    type="checkbox"
+                    className="size-5 accent-primary"
+                    checked={printing.sections.includes(s)}
+                    onChange={(e) =>
+                      setPrinting({
+                        ...printing,
+                        sections: e.target.checked ? SECTIONS.filter((x) => x === s || printing.sections.includes(x)) : printing.sections.filter((x) => x !== s),
+                      })
+                    }
+                  />
+                  {t(`review.${s}.title`)}
+                </label>
+              ))}
+            </fieldset>
+            <Button className="w-full" disabled={printing.sections.length === 0} onClick={() => window.print()}>
+              <Printer aria-hidden />
+              {t('review.print.button')}
+            </Button>
           </div>
-          <fieldset className="space-y-1">
-            <legend className="mb-1 font-semibold">{t('review.print.include')}</legend>
-            {SECTIONS.map((s) => (
-              <label key={s} className="flex min-h-11 items-center gap-3">
-                <input
-                  type="checkbox"
-                  className="size-5 accent-primary"
-                  checked={printing.sections.includes(s)}
-                  onChange={(e) =>
-                    setPrinting({
-                      ...printing,
-                      sections: e.target.checked ? SECTIONS.filter((x) => x === s || printing.sections.includes(x)) : printing.sections.filter((x) => x !== s),
-                    })
-                  }
-                />
-                {t(`review.${s}.title`)}
-              </label>
-            ))}
-          </fieldset>
-          <Button className="w-full" disabled={printing.sections.length === 0} onClick={() => window.print()}>
-            <Printer aria-hidden />
-            {t('review.print.button')}
-          </Button>
-        </section>
+        </details>
       </div>
 
       {/* Paper only: always light (see `@media print` in index.css), no links or controls. */}

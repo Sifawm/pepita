@@ -20,6 +20,8 @@ colors:
   moss-glow-dark: "#23362c"
   ember-red: "#b42318"
   ember-red-dark: "#f2867c"
+  on-fill: "#ffffff"
+  on-fill-dark: "#0f1a14"
   linen-line: "#ddd6cb"
   linen-line-dark: "#36413b"
   pebble-stroke: "#8a8277"
@@ -78,7 +80,7 @@ spacing:
 components:
   button-primary:
     backgroundColor: "{colors.cricket-green}"
-    textColor: "{colors.card-white}"
+    textColor: "{colors.on-fill}"
     typography: "{typography.body}"
     rounded: "{rounded.md}"
     padding: "0 16px"
@@ -86,6 +88,13 @@ components:
   button-secondary:
     backgroundColor: "{colors.sage-wash}"
     textColor: "{colors.ink-pine}"
+    typography: "{typography.body}"
+    rounded: "{rounded.md}"
+    padding: "0 16px"
+    height: "44px"
+  button-destructive:
+    backgroundColor: "{colors.ember-red}"
+    textColor: "{colors.on-fill}"
     typography: "{typography.body}"
     rounded: "{rounded.md}"
     padding: "0 16px"
@@ -117,7 +126,7 @@ components:
     textColor: "{colors.lichen-grey}"
   celebration-toast:
     backgroundColor: "{colors.cricket-green}"
-    textColor: "{colors.card-white}"
+    textColor: "{colors.on-fill}"
     typography: "{typography.title}"
     rounded: "{rounded.lg}"
     padding: "12px 12px 12px 16px"
@@ -152,7 +161,7 @@ A quiet, warm-neutral palette with one forest-green voice. Every token has a lig
 
 ### Neutral
 - **Paper Cream** (`paper-cream`): the page background. Warm, never pure white, so cards read as lifted sheets.
-- **Card White** (`card-white`): cards, inputs, menus, forms. Also the text on Cricket Green.
+- **Card White** (`card-white`): cards, inputs, menus, forms.
 - **Ink Pine** (`ink-pine`): all primary text. A green-tinted near-black that keeps the palette in one family.
 - **Lichen Grey** (`lichen-grey`): secondary text (identity, period counters, dates, captions) and the text of done habits.
 - **Sage Wash** (`sage-wash`): secondary buttons.
@@ -161,6 +170,7 @@ A quiet, warm-neutral palette with one forest-green voice. Every token has a lig
 - **Linen Line** (`linen-line`): every hairline border and divider.
 - **Pebble Stroke** (`pebble-stroke`): input borders and the empty check circle, darker than Linen Line so controls meet 3:1 non-text contrast.
 - **Ember Red** (`ember-red`): destroying data (the delete-habit confirmation) and errors (a rejected import, invalid fields).
+- **On Fill** (`on-fill` / `on-fill-dark`): text and icons on the saturated fills, Cricket Green and Ember Red. White in light; a deep pine in dark, where both fills are lifted pastels. CSS: `--primary-foreground` and `--destructive-foreground`.
 
 ### Named Rules
 **The One Voice Rule.** Cricket Green is the only accent. It marks done, recovery, the next action and focus; nothing else gets color. Don't add a second hue for categories, identities or decoration.
@@ -217,10 +227,11 @@ Gently rounded throughout, on a 12px base radius. Controls (buttons, inputs, sel
 ### Buttons
 Tactile and calm: big enough to hit without looking, quiet at rest.
 - **Shape:** gently rounded (10px), minimum 44px tall, 16px horizontal padding, 8px icon gap, 20px icons.
-- **Primary:** Cricket Green fill with Card White semibold text. One per view: the next step.
+- **Primary:** Cricket Green fill with On Fill semibold text. One per view: the next step.
 - **Hover / Focus:** hover drops the fill to 90% opacity; focus shows a 3px Cricket Green ring offset 2px from the page. Disabled is 50% opacity.
 - **Secondary:** Sage Wash fill, Ink Pine text; hover at 80%. Used for alternatives and Today's "New habit".
 - **Ghost:** transparent, Moss Glow on hover. Icon buttons (back, settings, card actions) are ghost at 44×44; card actions add a hairline border.
+- **Destructive:** Ember Red fill with On Fill text, the `destructive` variant. Only to confirm destroying data (deleting a habit); never for a failure. The button that leads to that confirmation (delete, restore a backup) is `destructive-ghost`: Ember Red text and 1px outline, no fill.
 
 ### Cards / Containers
 - **Corner Style:** 12px.

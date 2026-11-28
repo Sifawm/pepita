@@ -156,6 +156,14 @@
         "role": "error",
         "displayName": "Ember Red (dark)"
       },
+      "on-fill": {
+        "role": "neutral",
+        "displayName": "On Fill"
+      },
+      "on-fill-dark": {
+        "role": "neutral",
+        "displayName": "On Fill (dark)"
+      },
       "linen-line": {
         "role": "neutral",
         "displayName": "Linen Line",

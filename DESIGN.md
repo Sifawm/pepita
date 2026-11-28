@@ -20,6 +20,8 @@ colors:
   moss-glow-dark: "#23362c"
   ember-red: "#b42318"
   ember-red-dark: "#f2867c"
+  on-fill: "#ffffff"
+  on-fill-dark: "#0f1a14"
   linen-line: "#ddd6cb"
   linen-line-dark: "#36413b"
   pebble-stroke: "#8a8277"
@@ -78,7 +80,7 @@ spacing:
 components:
   button-primary:
     backgroundColor: "{colors.cricket-green}"
-    textColor: "{colors.card-white}"
+    textColor: "{colors.on-fill}"
     typography: "{typography.body}"
     rounded: "{rounded.md}"
     padding: "0 16px"
@@ -86,6 +88,13 @@ components:
   button-secondary:
     backgroundColor: "{colors.sage-wash}"
     textColor: "{colors.ink-pine}"
+    typography: "{typography.body}"
+    rounded: "{rounded.md}"
+    padding: "0 16px"
+    height: "44px"
+  button-destructive:
+    backgroundColor: "{colors.ember-red}"
+    textColor: "{colors.on-fill}"
     typography: "{typography.body}"
     rounded: "{rounded.md}"
     padding: "0 16px"
@@ -117,7 +126,7 @@ components:
     textColor: "{colors.lichen-grey}"
   celebration-toast:
     backgroundColor: "{colors.cricket-green}"
-    textColor: "{colors.card-white}"
+    textColor: "{colors.on-fill}"
     typography: "{typography.title}"
     rounded: "{rounded.lg}"
     padding: "12px 12px 12px 16px"
@@ -127,7 +136,7 @@ components:
 
 <!-- impeccable:design-map -->
 Name: Pepita
-Colors: primary: cricket-green #2f6b4f; neutral: paper-cream #fbf8f3; error: ember-red #b42318; primary: cricket-green-dark #7fcba3; neutral: paper-cream-dark #141a17; neutral: ink-pine #1f2a24 (+16 more in the sidecar)
+Colors: primary: cricket-green #2f6b4f; neutral: paper-cream #fbf8f3; error: ember-red #b42318; primary: cricket-green-dark #7fcba3; neutral: paper-cream-dark #141a17; neutral: ink-pine #1f2a24 (+18 more in the sidecar)
 Fonts: Nunito Variable (display, headline, title, body, label, caption, vote-numeral)
 Spacing: xs 4px, sm 8px, md 12px, lg 16px, xl 24px, 2xl 32px
 Radius: sm 8px, md 10px, lg 12px, xl 16px, full 9999px
