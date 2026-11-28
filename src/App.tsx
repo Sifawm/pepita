@@ -106,6 +106,8 @@ function Header({ onSlot }: { onSlot: (slot: HTMLElement | null) => void }) {
 function Layout() {
   const { t } = useTranslation()
   const [slot, setSlot] = useState<HTMLElement | null>(null)
+  // The body (not the header) settles in on a route change; a search-only change keeps the pathname and doesn't re-animate.
+  const { pathname, key } = useLocation()
   return (
     <>
       <Notifications />
@@ -127,7 +129,10 @@ function Layout() {
           <Header onSlot={setSlot} />
           <main id="main" tabIndex={-1} className="outline-none">
             <Suspense fallback={<ScreenSkeleton />}>
-              <Outlet />
+              {/* `key` restarts the fade on every screen; "default" is the first load, which should already be there. */}
+              <div key={pathname} className={key !== 'default' ? 'motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-200' : undefined}>
+                <Outlet />
+              </div>
             </Suspense>
           </main>
         </div>

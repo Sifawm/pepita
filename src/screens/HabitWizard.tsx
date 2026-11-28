@@ -319,7 +319,7 @@ export function Wizard({
       <form ref={form} onSubmit={next} {...validation} className="space-y-8">
         <StepProgress n={n + 1} total={steps.length} />
 
-        <section className="space-y-4">
+        <section key={step.key} className="space-y-4 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150">
           <SectionHeading id="step-title" ref={titleRef} tabIndex={-1} className="outline-none">
             {t(`wizard.${step.key}.title`)}
           </SectionHeading>
