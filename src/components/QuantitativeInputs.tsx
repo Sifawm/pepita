@@ -79,7 +79,21 @@ export function QuantitativeFields({ value, onChange }: { value: Quantitative; o
 }
 
 /** Field to add an amount: on Today's card and when editing a calendar day. */
-export function AddValueForm({ unit, name, onAdd }: { unit: string; name: string; onAdd: (value: number) => Promise<unknown> }) {
+export function AddValueForm({
+  unit,
+  name,
+  mode,
+  target,
+  progress,
+  onAdd,
+}: {
+  unit: string
+  name: string
+  onAdd: (value: number) => Promise<unknown>
+  mode?: 'at_least' | 'at_most'
+  target?: number
+  progress?: number
+}) {
   const { t } = useTranslation()
   const id = useId()
   const [text, setText] = useState('')
@@ -91,8 +105,37 @@ export function AddValueForm({ unit, name, onAdd }: { unit: string; name: string
     await onAdd(value)
     setText('')
   }
+  // Two common steps: +1 is always useful; the second adapts to the target magnitude.
+  const quickValues =
+    target && target > 0
+      ? Array.from(new Set([1, target >= 5 ? 5 : Math.max(1, Math.round(target / 2))]))
+          .sort((a, b) => a - b)
+          .slice(0, 2)
+      : []
+  const add = async (value: number) => {
+    await onAdd(value)
+    setText('')
+  }
+  const over = mode === 'at_most' && typeof progress === 'number' && typeof target === 'number' && progress > target
   return (
-    <form onSubmit={submit} {...form} className="space-y-1">
+    <form onSubmit={submit} {...form} className="space-y-2">
+      {quickValues.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {quickValues.map((value) => (
+            <Button
+              key={value}
+              type="button"
+              variant="secondary"
+              className="h-auto min-h-9 px-2.5 py-1 text-sm"
+              disabled={over}
+              onClick={() => void add(value)}
+              aria-label={t('quantitative.addButton', { name }) + ` +${value}`}
+            >
+              +{value}
+            </Button>
+          ))}
+        </div>
+      )}
       {/* 5rem basis: beside the button at normal sizes, the button drops below once the text is large. */}
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-0 flex-[1_1_5rem] space-y-1">
@@ -100,7 +143,7 @@ export function AddValueForm({ unit, name, onAdd }: { unit: string; name: string
           {/* Not `required`: the field empties after every add, and a required empty field would turn red right after a vote. */}
           <Input id={id} type="number" inputMode="decimal" min={0.01} step="any" value={text} onChange={(e) => setText(e.target.value)} />
         </div>
-        <Button type="submit" disabled={!text} aria-label={t('quantitative.addButton', { name })}>
+        <Button type="submit" disabled={!text || over} aria-label={t('quantitative.addButton', { name })}>
           <Plus aria-hidden />
           {t('quantitative.addShort')}
         </Button>

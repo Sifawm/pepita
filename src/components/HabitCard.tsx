@@ -1,4 +1,4 @@
-import { CalendarDays, Check, Circle, Ellipsis } from 'lucide-react'
+import { AlertCircle, CalendarDays, Check, Circle, Ellipsis } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { withId, db } from '@/db'
-import { annotate, relapse, addValue, logicalDay, tap, type Settings, type Log, type TodayCard } from '@/domain'
+import { annotate, relapse, addValue, logicalDay, periodUnit, tap, type Settings, type Log, type TodayCard } from '@/domain'
 import { cn, formatDay, identityName, quantitativeProgress, phraseText } from '@/lib/utils'
 
 /** Calibration: how long to hold for the full version. Tune it with real use. */
@@ -45,6 +45,7 @@ interface CardProps {
   panel?: Panel
   open: (panel?: Panel) => void
   celebrate: () => void
+  onUndo?: (log: Log) => void
 }
 
 export function HabitCard(props: CardProps) {
@@ -52,7 +53,7 @@ export function HabitCard(props: CardProps) {
 }
 
 /** Yes/no (tap = minimum, long press = full) and quantitative (a field to add values). */
-function YesNoCard({ card, logs, settings, panel, open, celebrate }: CardProps) {
+function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: CardProps) {
   const { t, i18n } = useTranslation()
   const { habit, identity, done, period, pause, recovering, streak } = card
   const last = card.logs.at(-1)
@@ -76,12 +77,16 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate }: CardProps) 
       : period.status === 'skipped'
         ? t('pauses.skipped')
         : !q
-          ? checkedInOn(logs, HINT_DAYS)
+          ? // A recovering card already names both gestures in its suggestion; the menu always does.
+            recovering || checkedInOn(logs, HINT_DAYS)
             ? null
             : t('today.pending')
           : q.mode === 'at_least'
             ? t('quantitative.status.pending')
-            : t(period.progress <= q.target ? 'quantitative.status.within' : 'quantitative.status.over')
+            : period.progress <= q.target
+              ? t('quantitative.status.within')
+              : // Names when it starts again (tomorrow, next week…), not a period in the abstract.
+                t(`quantitative.status.over_${periodUnit(habit.frequency)}`)
 
   const onAdd = async (value: number) => {
     open()
@@ -90,24 +95,19 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate }: CardProps) 
     if (vote) celebrate()
   }
 
-  // A removed check-in can be put back: a tap on a done card undoes it, and that is easy to do by accident.
-  const [removed, setRemoved] = useState<Log>()
+  // A removed check-in is announced by the shared toast in Today; keep the log here so the menu can forward it.
   const cardButton = useRef<HTMLButtonElement>(null)
+  const notifyUndo = (log?: Log) => {
+    if (log) onUndo?.(log)
+  }
   const remove = async (log?: Log) => {
     if (!log) return
     await db.logs.delete(log.id)
-    setRemoved(log)
-  }
-  const redo = async () => {
-    if (removed) await db.logs.add(removed)
-    setRemoved(undefined)
-    // The Redo button goes away: focus returns to the card.
-    ;(cardButton.current ?? menuButton.current)?.focus()
+    notifyUndo(log)
   }
 
   const logVersion = async (version: 'minimum' | 'full') => {
     open()
-    setRemoved(undefined)
     // The instant of the tap, not the last time the screen was painted.
     const now = new Date()
     // Decided on the stored logs, in the transaction that writes: a quick second tap sees the first one's log
@@ -119,7 +119,7 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate }: CardProps) 
       await db.logs.delete(action.logId)
       return own.find((l) => l.id === action.logId)
     })
-    if (removedLog) setRemoved(removedLog)
+    if (removedLog) notifyUndo(removedLog)
     else celebrate()
   }
   const undo = async () => {
@@ -238,7 +238,9 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate }: CardProps) 
           </span>
         </span>
         <span id={`details-${habit.id}`}>
-          {recovering && !done && <span className="block text-sm font-semibold text-primary">{t('recovery.suggestion')}</span>}
+          {recovering && !done && (
+            <span className="block text-sm font-semibold text-primary">{t(q ? 'recovery.suggestion' : 'recovery.suggestionGesture')}</span>
+          )}
           {/* The intention phrase already ends with the minimum version: never both. */}
           {card.phrase ? (
             <span className="block break-words first-letter:uppercase">{phraseText(card.phrase, t)}</span>
@@ -255,7 +257,9 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate }: CardProps) 
               <span className="font-semibold">{t('intention.reward')}</span> {habit.pairedReward}
             </span>
           )}
-          <span className="block text-sm text-muted-foreground">{[identityName(identity, t), counter, status].filter(Boolean).join(' · ')}</span>
+          <span className="block text-sm text-muted-foreground">{[identityName(identity, t), counter].filter(Boolean).join(' · ')}</span>
+          {/* Its own line: a status (or the gesture hint) never reads as one more item of the line above. */}
+          {status && <span className="block text-sm text-muted-foreground">{status}</span>}
           {streakText(streak, t) && <span className="block text-xs text-muted-foreground">{streakText(streak, t)}</span>}
         </span>
       </span>
@@ -270,7 +274,29 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate }: CardProps) 
           // The field lives inside the card: it reads as this habit's, not the next one's.
           <div className={cn(box, 'flex-col items-stretch')}>
             <div className={cn('flex items-center gap-4', stack)}>{content}</div>
-            <AddValueForm unit={q.unit} name={habit.name} onAdd={onAdd} />
+            {q.mode === 'at_most' && (
+              <div
+                aria-hidden
+                className="flex h-2 overflow-hidden rounded-full bg-muted"
+                title={`${period.progress} / ${q.target}`}
+              >
+                <div
+                  className={cn(
+                    'h-full rounded-full transition-all',
+                    period.progress > q.target ? 'bg-foreground' : 'bg-primary',
+                  )}
+                  style={{ width: `${Math.min(100, (period.progress / q.target) * 100)}%` }}
+                />
+              </div>
+            )}
+            <AddValueForm
+              unit={q.unit}
+              name={habit.name}
+              mode={q.mode}
+              target={q.target}
+              progress={period.progress}
+              onAdd={onAdd}
+            />
           </div>
         ) : (
           <button
@@ -348,11 +374,14 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate }: CardProps) 
         >
           {!q && !done && (
             <>
-              <Button variant="ghost" className="justify-start" autoFocus onClick={fromMenu(() => logVersion('minimum'))}>
-                {t('today.logMinimum')}
+              {/* The gesture, always at hand here: the card stops hinting it after the first days. */}
+              <p className="px-3 pt-1 text-sm text-muted-foreground">{t('today.pending')}</p>
+              {/* Each version reads as what was written for it: the full one has no other place on screen. */}
+              <Button variant="ghost" className="justify-start text-left" autoFocus onClick={fromMenu(() => logVersion('minimum'))}>
+                {habit.minimumVersion ? t('today.logMinimumWith', { text: habit.minimumVersion }) : t('today.logMinimum')}
               </Button>
-              <Button variant="ghost" className="justify-start" onClick={fromMenu(() => logVersion('full'))}>
-                {t('today.logFull')}
+              <Button variant="ghost" className="justify-start text-left" onClick={fromMenu(() => logVersion('full'))}>
+                {habit.fullVersion ? t('today.logFullWith', { text: habit.fullVersion }) : t('today.logFull')}
               </Button>
             </>
           )}
@@ -379,16 +408,11 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate }: CardProps) 
           />
         </div>
       )}
-      <div className="flex items-center gap-1">
-        <p role="status" className={cn('text-sm font-semibold', notice ? 'text-primary' : 'text-muted-foreground')}>
-          {notice || (removed && t('today.removed'))}
+      {notice && (
+        <p role="status" className="text-sm font-semibold text-primary">
+          {notice}
         </p>
-        {removed && !notice && (
-          <Button variant="ghost" className="px-3 text-sm text-primary" onClick={redo}>
-            {t('today.redo')}
-          </Button>
-        )}
-      </div>
+      )}
 
       {panel === 'note' && last && <NoteEditor log={last} onClose={closeMenu} />}
     </div>
@@ -415,6 +439,7 @@ function AvoidCard({ card, settings, panel, open }: CardProps) {
       : period.status === 'skipped'
         ? t('pauses.skipped')
         : t('avoid.clean')
+  const clean = !relapsed && !pause && period.status !== 'skipped'
 
   const close = (focusTarget: HTMLButtonElement | null, text = '') => {
     open()
@@ -426,27 +451,28 @@ function AvoidCard({ card, settings, panel, open }: CardProps) {
     <div className="@container space-y-2">
       <div className={row}>
         <div className={cn('min-w-0 flex-1 space-y-3 rounded-lg border bg-card p-4', relapsed && 'border-dashed')}>
-          <div>
+          <div className="space-y-1">
             <span id={`name-${habit.id}`} className="block text-lg font-semibold break-words">
               {habit.name}
             </span>
             {(['substitute', 'cue', 'friction'] as const).map(
               (law) =>
                 laws[law] && (
-                  <span key={law} className="block break-words">
+                  <span key={law} className="block break-words text-sm text-muted-foreground">
                     {t(`avoid.${law}`, { text: laws[law] })}
                   </span>
                 ),
             )}
-            <span className="block text-sm text-muted-foreground">
-              {identityName(identity, t)} · {status}
+            <span className={cn('block text-sm', clean ? 'font-semibold text-primary' : 'text-muted-foreground')}>
+              {status}
             </span>
             {streakText(streak, t) && <span className="block text-xs text-muted-foreground">{streakText(streak, t)}</span>}
+            <span className="block text-sm text-muted-foreground">{identityName(identity, t)}</span>
           </div>
           <Button
             ref={relapseButton}
-            variant="secondary"
-            className="w-full"
+            variant="ghost"
+            className="self-start justify-start gap-2 px-3"
             aria-expanded={panel === 'relapse'}
             aria-describedby={`name-${habit.id}`}
             onClick={() => {
@@ -454,7 +480,8 @@ function AvoidCard({ card, settings, panel, open }: CardProps) {
               open(panel === 'relapse' ? undefined : 'relapse')
             }}
           >
-            {t('avoid.iRelapsed')}
+            <AlertCircle aria-hidden className="size-5" />
+            {t('avoid.add')}
           </Button>
         </div>
         <div className={side}>

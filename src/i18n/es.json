@@ -2,7 +2,10 @@
   "app": {
     "description": "Tu conciencia amable para construir hábitos.",
     "skip": "Saltar al contenido",
-    "backTo": "Volver a {{destination}}"
+    "backTo": "Volver a {{destination}}",
+    "notFound": "No encuentro esta página.",
+    "notFoundHelp": "Quizá el enlace es antiguo o tiene un error.",
+    "goToday": "Ir a Hoy"
   },
   "failure": {
     "save": "Eso no se ha guardado. Prueba otra vez en un momento.",
@@ -62,12 +65,11 @@
   },
   "today": {
     "title": "Hoy",
-    "votes_one": "{{count}} voto hoy",
-    "votes_other": "{{count}} votos hoy",
+    "total": "{{total}} en total",
     "empty": "Hoy no tienes nada pendiente. Descansa, o añade un hábito pequeño si te apetece.",
     "new": "Nuevo hábito",
     "list": "Hábitos de hoy",
-    "pending": "Toca: mínima · Mantén pulsado: completa",
+    "pending": "Toca para la mínima; mantén pulsado para la completa.",
     "doneMinimum": "Mínima hecha · +1 voto",
     "doneFull": "Completa hecha · +1 voto",
     "minimum": "Mínima: {{text}}",
@@ -75,19 +77,19 @@
     "options": "Más opciones para «{{name}}»",
     "logMinimum": "Hecho: versión mínima",
     "logFull": "Hecho: versión completa",
+    "logMinimumWith": "Hecho: versión mínima ({{text}})",
+    "logFullWith": "Hecho: versión completa ({{text}})",
     "addNote": "Añadir nota",
     "editNote": "Editar nota",
     "undo": "Deshacer el último registro",
     "note": "Nota (opcional)",
     "noteExample": "¿Algo que quieras recordar?",
     "saveNote": "Guardar nota",
-    "notes_zero": "Nada más de Pepita",
-    "notes_one": "Pepita tiene una nota para ti",
-    "notes_other": "Pepita tiene {{count}} notas para ti",
-    "votesTotal_one": "voto por la persona que quieres ser",
-    "votesTotal_other": "votos por la persona que quieres ser",
-    "votesFor_one": "voto · {{identity}}",
-    "votesFor_other": "votos · {{identity}}",
+    "more": "Más de Pepita",
+    "votesToday_one": "voto hoy por la persona que quieres ser",
+    "votesToday_other": "votos hoy por la persona que quieres ser",
+    "votesTodayFor_one": "voto hoy · {{identity}}",
+    "votesTodayFor_other": "votos hoy · {{identity}}",
     "removed": "Registro quitado",
     "redo": "Rehacer"
   },
@@ -148,6 +150,7 @@
   },
   "settings": {
     "title": "Ajustes",
+    "day": "Día",
     "dayCutoff": "Hora de cierre del día",
     "dayCutoffHelp": "Lo que hagas antes de las {{time}} cuenta para el día anterior. Así, trasnochar no te quita el día.",
     "language": "Idioma"
@@ -160,6 +163,7 @@
     "exportJson": "Guardar una copia (JSON)",
     "exportCsv": "Exportar registros (CSV)",
     "import": "Restaurar una copia",
+    "restoreTitle": "Sustituir tus datos",
     "importHelp": "Elige un fichero JSON de Pepita. Te preguntaré antes de cambiar nada.",
     "exported": "Copia guardada. Tus datos están a salvo.",
     "imported": "Listo: tus datos se han restaurado.",
@@ -203,13 +207,13 @@
     },
     "type": {
       "title": "¿Qué tipo de hábito es?",
-      "help": "Para romper un hábito, el método se da la vuelta: hazlo invisible, poco atractivo, difícil e insatisfactorio.",
+      "help": "Elige cómo lo vas a registrar: marcarlo al hacerlo, sumar una cantidad o evitarlo.",
       "yes_no": "Hacer algo",
       "yes_noHelp": "Lo marcas cuando lo haces.",
       "quantitative": "Contar una cantidad",
       "quantitativeHelp": "Al menos 20 páginas, o como mucho 2 cafés. Vas sumando lo que hagas.",
       "avoid": "Evitar algo",
-      "avoidHelp": "Solo apuntas los deslices. Cada día limpio suma un voto al cerrarse."
+      "avoidHelp": "Solo apuntas los deslices. Cada día limpio suma un voto al cerrarse. Aquí el método se da la vuelta: hazlo invisible, poco atractivo, difícil e insatisfactorio."
     },
     "frequency": {
       "title": "¿Cada cuánto?",
@@ -265,6 +269,12 @@
       "title": "¿Qué harás en su lugar?",
       "help": "Un hábito no se borra sin más: ayuda tener otra cosa a mano.",
       "example": "Por ejemplo: leer una página"
+    },
+    "leave": {
+      "title": "¿Salir sin guardar?",
+      "text": "Lo que has cambiado aquí todavía no está guardado. Si sales ahora, se pierde.",
+      "stay": "Seguir editando",
+      "discard": "Salir sin guardar"
     }
   },
   "habit": {
@@ -315,8 +325,8 @@
     },
     "frequency": "Cambiar la frecuencia",
     "frequencyHelp": "Cuenta desde el periodo en curso. Lo ya cerrado se sigue contando con la regla de entonces: tu historia sigue siendo verdad.",
-    "saveFrequency": "Guardar frecuencia",
-    "frequencySaved": "Listo, frecuencia guardada."
+    "legendToggle": "Cómo leer el calendario",
+    "logOptions": "Más acciones"
   },
   "habitDetail": {
     "strength": "Fuerza",
@@ -332,7 +342,8 @@
     "ratio": "Mínima y completa",
     "ratioText": "Con la versión mínima: {{minimum}} · con la completa: {{full}}",
     "ratioHelp": "La mínima también cuenta. Cuando la completa te salga sola, quizá sea buen momento para subir el listón.",
-    "noRatio": "Cuando lo cumplas, verás aquí cuántas veces fue con cada versión."
+    "noRatio": "Cuando lo cumplas, verás aquí cuántas veces fue con cada versión.",
+    "progress": "Progreso y ajustes"
   },
   "archived": {
     "title": "Hábitos archivados",
@@ -359,19 +370,20 @@
     "resume": "Reanudar hoy",
     "resumed": "¡De vuelta! Cuenta de nuevo desde hoy.",
     "global": {
-      "title": "Vacaciones",
-      "intro": "Pausa todos tus hábitos hasta una fecha. Esos días no cuentan como fallo, y la pausa termina sola.",
+      "title": "Pausa general",
+      "intro": "Pausa todos tus hábitos hasta una fecha: vacaciones, enfermedad o lo que necesites. Esos días no cuentan como fallo, y la pausa termina sola.",
       "until": "Hasta (incluido)",
-      "start": "Empezar las vacaciones",
-      "started": "Vacaciones hasta el {{date}}. ¡A descansar!",
-      "active": "Estás de vacaciones hasta el {{date}}. Tus hábitos te esperan sin prisa.",
+      "start": "Empezar una pausa",
+      "started": "Todo en pausa hasta el {{date}}. Cuídate.",
+      "active": "Tienes todo en pausa hasta el {{date}}. Tus hábitos te esperan sin prisa.",
       "end": "Volver antes",
       "ended": "¡Hola de nuevo! Tus hábitos cuentan otra vez desde hoy.",
-      "notice": "De vacaciones hasta el {{date}}. Nada de esto cuenta como fallo."
+      "notice": "Todo en pausa hasta el {{date}}. Nada de esto cuenta como fallo."
     }
   },
   "recovery": {
     "suggestion": "Buen día para volver. Con la versión mínima basta.",
+    "suggestionGesture": "Buen día para volver. Toca para la mínima; mantén pulsado para la completa.",
     "streak": "Racha {{current}} · mejor {{best}}",
     "streakHelp": "Cuenta los periodos cumplidos. Un fallo suelto no la rompe.",
     "record": "¿Qué pasó? (si quieres contarlo)",
@@ -387,7 +399,13 @@
     "note": "Nota",
     "save": "Guardar",
     "saved": "Apuntado. Gracias por contarlo.",
-    "streakOnly": "Racha {{current}}"
+    "streakOnly": "Racha {{current}}",
+    "lawHint": {
+      "1": "1ª ley: que sea obvio.",
+      "2": "2ª ley: que sea atractivo.",
+      "3": "3ª ley: que sea fácil.",
+      "4": "4ª ley: que sea satisfactorio."
+    }
   },
   "intention": {
     "time": "a las {{time}}",
@@ -453,14 +471,16 @@
       "minimum": "Mínimo alcanzado · +1 voto",
       "pending": "Suma lo que hagas, aunque sea poco",
       "within": "Vas bien: el voto llega al cerrar el periodo",
-      "over": "Esta vez se pasó del límite. El próximo periodo empieza de cero"
+      "over_day": "Hoy te has pasado del límite. Mañana empieza de nuevo.",
+      "over_week": "Esta semana te has pasado del límite. La próxima empieza de nuevo.",
+      "over_month": "Este mes te has pasado del límite. El próximo empieza de nuevo."
     },
     "add": "Añadir {{unit}}",
     "addShort": "Sumar",
     "addButton": "Sumar a «{{name}}»"
   },
   "avoid": {
-    "clean": "Hoy, día limpio por ahora",
+    "clean": "Día limpio · +1 voto al cerrar",
     "relapsed": "Desliz anotado. Mañana es otro día",
     "iRelapsed": "He tenido un desliz",
     "help": "Le pasa a cualquiera. Anotarlo te ayuda a ver qué lo provoca.",
@@ -534,7 +554,9 @@
     "thanks": "Apuntado. Gracias por contarlo.",
     "snoozed": "Lo dejamos para luego. Lo tienes en el detalle del hábito.",
     "dismissed": "Descartado. Seguimos.",
-    "archived": "Archivado. Puedes recuperarlo cuando quieras."
+    "archived": "Archivado. Puedes recuperarlo cuando quieras.",
+    "none": "Nada pendiente",
+    "noneHelp": "Esta pregunta ya está respondida o el hábito ya no existe."
   },
   "progression": {
     "title": "Una idea de Pepita",
@@ -555,7 +577,7 @@
     "viewChange": "Ver el cambio",
     "adjust": "Ajustarlo",
     "gotIt": "Me animo",
-    "dismiss": "Ahora no",
+    "dismiss": "Ahora no, más tarde",
     "confirm": "¿Lo cambiamos? Vale desde el periodo en curso; lo anterior no cambia.",
     "change": "Sí, cambiarlo",
     "cancel": "Cancelar",
