@@ -6,6 +6,7 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { SectionHeading } from '@/components/ui/section-heading'
 import { celebrateMilestones } from '@/db'
 import type { Identity, IdentitySummary } from '@/domain'
+import { haptic } from '@/lib/haptics'
 import { identityName } from '@/lib/utils'
 
 /**
@@ -22,7 +23,9 @@ export function MilestoneCelebration({ summaries }: { summaries: IdentitySummary
   if (pending && !milestone) setMilestone({ identity: pending.identity, thresholds: pending.toCelebrate })
 
   useEffect(() => {
-    if (milestone) void celebrateMilestones(milestone.identity.id, milestone.thresholds)
+    if (!milestone) return
+    haptic('milestone')
+    void celebrateMilestones(milestone.identity.id, milestone.thresholds)
   }, [milestone])
 
   // Escape closes it without moving focus: that way it never covers what has focus (WCAG 2.4.11).

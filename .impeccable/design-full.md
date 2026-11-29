@@ -250,6 +250,9 @@ One horizontal model for every screen that isn't a root (Today and onboarding ar
 ### Folding
 Every `details` opens and closes by height (base, ease in-out) through one global rule on `::details-content` with keyword size interpolation. Browsers without it snap open as before; reduced motion and print never animate.
 
+### Haptics
+On Android the phone answers a vote, and only a vote, through one helper (`haptic(kind)` in `lib/haptics`): logging the minimum version 10ms, the full version 20ms, a milestone showing 15/60/15. Never on navigation, ordinary buttons, undo or the swipe back, so a vibration always means a vote. Where the vibration API is missing (iOS, most desktops) it does nothing and everything else behaves the same. No setting: it is short enough not to need one.
+
 ## Components
 
 ### Buttons
@@ -282,7 +285,7 @@ No tab bar. A compact header (back chevron in Cricket Green, screen title, an op
 ### Habit Card (signature)
 The whole card is the button: **tap logs the minimum version, long press (500ms) the full one.** While holding, a Cricket Green ring draws over the circle's border (waits 120ms so taps never flash it, then linear to 500ms; retracts in 150ms on early release; it stays closed until the done state replaces it; with reduced motion the whole ring fades in over the same time instead of drawing). Done cards show no ring.
 - **Rest:** white card, 64px minimum, 16px padding, a 40px empty circle in Pebble Stroke, the habit name in Title, then the intention phrase (or, without one, the minimum version: never both), environment and reward in Lichen Grey, a Lichen Grey metadata line (identity · counter · status; the gesture hint only until 7 days with check-ins) and the streak caption (hidden at 0, no "best" while it is the best). The button is named by the habit alone; everything else is its description.
-- **Done:** Moss Glow fill, Cricket Green border, filled green circle with a check, text drops to Lichen Grey, and a 2px stroke draws through the name over 300ms (instant with reduced motion).
+- **Done:** Moss Glow fill, Cricket Green border, filled green circle with a check, text drops to Lichen Grey, and a 2px stroke draws through the name over 300ms (instant with reduced motion). Casting the vote is a moment: the check pops in (scale 0.5 to 1, base, ease out; `animate-check-pop`) and the card eases into its fill and edge over the slow step (`settle`; the press stays fast), both instant with reduced motion. Cards already done when Today opens just sit.
 - **Stable height:** done dims every line instead of removing it, so the list never jumps under the thumb. Removing a check-in (re-tap or menu) shows a quiet "Check-in removed · Redo" bar in the floating stack at the bottom for 5s (Escape dismisses it); Redo puts the same log back.
 - **Recovery:** 2px Cricket Green border plus a green "minimum version" suggestion line. Sorted to the top of Today.
 - **Avoid habits:** not tappable; a secondary "I slipped" button, and a dashed border once a relapse is logged.
