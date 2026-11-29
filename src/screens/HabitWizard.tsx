@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Archive, ArchiveRestore, ChevronDown, Sparkles } from 'lucide-react'
+import { AnimatePresence } from 'motion/react'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useBlocker, useNavigate, useParams, useSearchParams, type Blocker } from 'react-router'
@@ -248,7 +249,7 @@ export function Wizard({
     update(Object.fromEntries(step.fields.map((f) => [f, initial[f]])))
     next()
   }
-  const guard = blocker.state === 'blocked' && <LeaveGuard blocker={blocker} />
+  const guard = <AnimatePresence>{blocker.state === 'blocked' && <LeaveGuard blocker={blocker} />}</AnimatePresence>
 
   if (editing)
     return (

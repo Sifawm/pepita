@@ -1,8 +1,10 @@
 import { AlertCircle, CalendarDays, Check, Circle, Ellipsis } from 'lucide-react'
+import { AnimatePresence, m } from 'motion/react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { Link } from 'react-router'
+import { appear } from '@/components/motion'
 import { AddValueForm } from '@/components/QuantitativeInputs'
 import { SkipAndPause } from '@/components/Pauses'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -374,6 +376,8 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: Car
         </div>
       </div>
 
+      {/* Slides out on close; leaving Today ("Edit") takes it along instead of leaving it over the next screen. */}
+      <AnimatePresence propagate>
       {panel === 'menu' && (
         // Accessible alternative to the long press: every action as a button, in a sheet by the thumb that doesn't push
         // the list. "Log" what happened today; "Organize" the habit itself.
@@ -420,6 +424,7 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: Car
           </SheetGroup>
         </Sheet>
       )}
+      </AnimatePresence>
       <Notice>{notice}</Notice>
 
       {panel === 'note' && last && <NoteEditor log={last} onClose={closeMenu} />}
@@ -527,6 +532,7 @@ function AvoidCard({ card, settings, panel, open }: CardProps) {
         />
       )}
 
+      <AnimatePresence propagate>
       {panel === 'menu' && (
         <Sheet title={habit.name} onClose={() => close(menuButton.current)}>
           {relapsed && (
@@ -552,6 +558,7 @@ function AvoidCard({ card, settings, panel, open }: CardProps) {
           </SheetGroup>
         </Sheet>
       )}
+      </AnimatePresence>
       <Notice>{notice}</Notice>
     </div>
   )
@@ -610,6 +617,9 @@ export function NoteEditor({ log, onClose }: { log: Log; onClose: () => void }) 
   )
 }
 
+/** The "+1 vote" toast grows in from just below and shrinks back down to leave. */
+const celebrationMotion = appear({ y: 16, scale: 0.9 })
+
 /** "+1 vote · identity". Goes away on its own unless it has focus; the note stays at hand in the menu. */
 export function Celebration({
   text,
@@ -646,13 +656,19 @@ export function Celebration({
       <p id="celebration-text" role="status" className="sr-only">
         {text && <span key={animationKey}>{text}</span>}
       </p>
+      {/* A new celebration replaces the old one in place: the old one fades out over it while the new one comes in. */}
+      <AnimatePresence mode="popLayout">
       {text && (
-        <div
+        <m.div
           key={animationKey}
+          variants={celebrationMotion}
+          initial="enter"
+          animate="center"
+          exit="exit"
           onFocus={() => setPinned(true)}
           onBlur={() => setPinned(false)}
           // Wraps: with large text the button drops below the sentence instead of leaving the screen.
-          className="pointer-events-auto flex flex-wrap items-center justify-between gap-3 rounded-lg bg-primary p-3 pl-4 text-primary-foreground shadow-lg motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-90 motion-safe:slide-in-from-bottom-4"
+          className="pointer-events-auto flex flex-wrap items-center justify-between gap-3 rounded-lg bg-primary p-3 pl-4 text-primary-foreground shadow-lg"
         >
           {/* 10rem basis: beside the button at normal sizes, on its own line once the text is large. */}
           <span aria-hidden className="min-w-0 flex-[1_1_10rem] text-lg font-bold">
@@ -661,8 +677,9 @@ export function Celebration({
           <Button variant="secondary" aria-describedby="celebration-text" onClick={onAddNote}>
             {t('today.addNote')}
           </Button>
-        </div>
+        </m.div>
       )}
+      </AnimatePresence>
     </>
   )
 }

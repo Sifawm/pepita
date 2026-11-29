@@ -24,10 +24,16 @@ export function motionTokens() {
 const SLIDE_OFFSET = 28
 
 /**
- * The offset toward one side (-1 left, 1 right). None with reduced motion: `MotionConfig` would jump it instead of
- * sliding it, and a leaving screen still half visible would visibly shift.
+ * Whether to leave transforms out. `MotionConfig` would jump them instead of animating them, and something leaving while
+ * still half visible would visibly shift: with reduced motion only the opacity moves.
  */
-const offset = (side: -1 | 1) => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : side * SLIDE_OFFSET)
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** The offset toward one side (-1 left, 1 right). None with reduced motion. */
+const offset = (side: -1 | 1) => (reduced() ? 0 : side * SLIDE_OFFSET)
+
+/** Exits take a step down from the entrance. */
+const exitTransition = () => ({ duration: motionTokens().fast, ease: motionTokens().easeOut })
 
 /**
  * Directional enter/exit, driven by the presence `custom` value (a `NavDirection`): a push arrives from the right and
@@ -42,8 +48,23 @@ export const slide: Variants = {
   exit: (direction: NavDirection) => ({
     x: offset(direction === 'pop' ? 1 : -1),
     opacity: 0,
-    transition: { duration: motionTokens().fast, ease: motionTokens().easeOut },
+    transition: exitTransition(),
   }),
+}
+
+/**
+ * Enter/exit for an overlay (sheet, dialog, notice): it fades in from `from` (a few px lower, a little smaller) and goes
+ * back there to leave, the exit a step shorter. With reduced motion only the opacity changes.
+ * Use with `initial="enter" animate="center" exit="exit"` inside an `AnimatePresence`.
+ */
+// eslint-disable-next-line react-refresh/only-export-components -- shared variants, next to the config they rely on
+export function appear(from: { y?: number; scale?: number }): Variants {
+  const hidden = () => (reduced() ? { opacity: 0 } : { opacity: 0, ...from })
+  return {
+    enter: hidden,
+    center: { opacity: 1, y: 0, scale: 1 },
+    exit: () => ({ ...hidden(), transition: exitTransition() }),
+  }
 }
 
 /**
