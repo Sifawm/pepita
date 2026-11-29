@@ -73,3 +73,13 @@ export const phraseTitle = (phrase: IntentionPhrase, t: TFunction) => {
   const text = phraseText(phrase, t)
   return text.charAt(0).toLocaleUpperCase() + text.slice(1)
 }
+
+/**
+ * `items` with the one that just left them (key `leaving`) put back where it stood in `before`, so it can be shown
+ * leaving from its place. The same list when nothing is leaving, it's still there, or it was never shown.
+ */
+export function withLeaving<T>(items: T[], before: T[], key: (item: T) => string, leaving: string): T[] {
+  const i = before.findIndex((item) => key(item) === leaving)
+  if (i < 0 || items.some((item) => key(item) === leaving)) return items
+  return items.toSpliced(Math.min(i, items.length), 0, before[i])
+}

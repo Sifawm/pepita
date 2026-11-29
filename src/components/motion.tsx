@@ -47,6 +47,22 @@ export const slide: Variants = {
 }
 
 /**
+ * Presence props for an item that grows in and folds away (fade + height), so what's below glides instead of jumping.
+ * Clipped only while it moves (a focus ring shows once it's in). With reduced motion the height jumps and only the
+ * opacity fades. Spread on an `m.*` child of an `AnimatePresence`.
+ */
+// eslint-disable-next-line react-refresh/only-export-components -- shared presence props, next to the config they rely on
+export function collapse() {
+  const { base, easeInOut } = motionTokens()
+  return {
+    initial: { height: 0, opacity: 0, overflow: 'hidden' },
+    animate: { height: 'auto', opacity: 1, transitionEnd: { overflow: 'visible' } },
+    exit: { height: 0, opacity: 0, overflow: 'hidden' },
+    transition: { duration: base, ease: easeInOut },
+  } as const
+}
+
+/**
  * The app's motion setup: the lightweight `m.*` components with every feature (`domMax`: drag too), the default
  * transition from the tokens, and reduced motion following the system (transforms jump, opacity still fades).
  */
