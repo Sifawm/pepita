@@ -45,7 +45,7 @@ export function StepProgress({ n, total }: { n: number; total: number }) {
       <p className="text-sm text-muted-foreground">{t('wizard.step', { n, total })}</p>
       {/* The sentence already says it: the bar is for the eye. */}
       <div aria-hidden className="h-0.5 overflow-hidden rounded-full bg-border">
-        <div className="h-full bg-primary motion-safe:transition-[width]" style={{ width: `${(n / total) * 100}%` }} />
+        <div className="h-full bg-primary duration-(--motion-slow) ease-out motion-safe:transition-[width]" style={{ width: `${(n / total) * 100}%` }} />
       </div>
     </div>
   )

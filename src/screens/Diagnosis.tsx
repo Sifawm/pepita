@@ -51,7 +51,7 @@ function DiagnosisFlow({ diagnosis, habit }: { diagnosis: Diagnosis; habit: Habi
   }, [law])
 
   const save = (a: DiagnosisAnswer) => db.diagnoses.put(answerDiagnosis(diagnosis, a))
-  const leave = (notice: string) => (handDiagnosisNotice(notice), backToOrigin())
+  const leave = (notice: string) => (handDiagnosisNotice(notice, diagnosis.id), backToOrigin())
   // Opening another screen replaces this one: "back" from there returns to where the diagnosis was opened.
   const go = (to: string, state?: unknown) => navigate(to, { replace: true, state })
 
