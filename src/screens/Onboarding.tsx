@@ -1,9 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronDown, Download, Share, Sparkles, SquarePlus } from 'lucide-react'
+import { AnimatePresence } from 'motion/react'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { RestoreBackup } from '@/components/BackupSection'
+import { Step, useStepDirection } from '@/components/motion'
 import { ScreenHeader } from '@/components/ScreenHeader'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -20,7 +22,9 @@ import { Wizard } from '@/screens/HabitWizard'
 /** Languages are named in their own language. */
 const LANGUAGE_NAMES: Record<LanguageCode, string> = { es: 'Español', en: 'English' }
 
-type Stage = 'install' | 'language' | 'identity' | 'habit' | 'log' | 'done'
+/** In order: going to a later stage is forward, to an earlier one back. */
+const STAGES = ['install', 'language', 'identity', 'habit', 'log', 'done'] as const
+type Stage = (typeof STAGES)[number]
 
 /**
  * Onboarding: language → identity → a habit → log it today → install (where the browser can) and protect the data.
@@ -42,120 +46,135 @@ export default function OnboardingScreen() {
   const [identity, setIdentity] = useState('')
   const [habit, setHabit] = useState<Habit>()
   const [voted, setVoted] = useState(false)
+  const direction = useStepDirection(STAGES.indexOf(stage))
 
   if (!data || !settings) return <ScreenSkeleton />
   const general = data.identities.find((i) => i.isGeneral)!
 
-  if (stage === 'habit')
-    return (
-      <Wizard
-        initial={{ name: '', identityId: general.id, type: 'yes_no', frequency: { type: 'times_per_period', times: 1, period: 'day' } }}
-        identities={data.identities}
-        habits={data.habits}
-        // The minimum for the first vote: what, minimum version, when and where. The rest, whenever they like.
-        steps={['name', 'versions', 'intention']}
-        title={t('onboarding.habit')}
-        onBack={() => setStage('identity')}
-        onSave={async (draft) => {
-          await db.transaction('rw', db.identities, db.habits, async () => {
-            const fresh = newIdentity(identity, await db.identities.toArray())
-            const own = fresh.name ? withId<Identity>(fresh) : undefined
-            if (own) await db.identities.add(own)
-            const h = withId<Habit>(newHabit({ ...draft, identityId: own?.id ?? general.id, order: nextOrder(await db.habits.toArray()) }, new Date(), settings))
-            await db.habits.add(h)
-            setHabit(h)
-          })
-          // Moving on without touching the language accepts the suggested one: it's saved in Settings (and in the backup).
-          await saveSettings({ language: i18n.resolvedLanguage as LanguageCode })
-        }}
-        onFinish={() => setStage('log')}
-      />
-    )
-
-  const logFirst = async () => {
-    if (!habit) return
-    const action = tap({ habit, logs: [], now: new Date(), settings })
-    if (action.type === 'log') await db.logs.add(withId<Log>(action.log))
-    setVoted(true)
-    setStage('done')
-  }
-
-  switch (stage) {
-    case 'install':
+  // Each stage moves like a screen: forward, or back to an earlier one.
+  const content = (() => {
+    if (stage === 'habit')
       return (
-        <OnboardingStep
-          key="install"
-          title={t('onboarding.install.title')}
-          help={t('onboarding.install.ios.help')}
-          extra={
-            <Button type="button" variant="secondary" onClick={() => setStage('language')}>
-              {t('onboarding.install.ios.browser')}
-            </Button>
-          }
-        >
-          <IosInstallSteps />
-        </OnboardingStep>
-      )
-    case 'language':
-      return (
-        <OnboardingStep
-          key="language"
-          title={t('onboarding.language.title')}
-          help={t('onboarding.language.help')}
-          onNext={() => setStage('identity')}
-          onBack={installFirst ? () => setStage('install') : undefined}
-          extra={<RestoreHere />}
-        >
-          <LanguagePicker />
-        </OnboardingStep>
-      )
-    case 'identity':
-      return (
-        <OnboardingStep
-          key="identity"
-          title={t('onboarding.identity.title')}
-          help={t('onboarding.identity.help')}
-          onNext={() => setStage('habit')}
-          onNotNow={() => {
-            setIdentity('')
-            setStage('habit')
+        <Wizard
+          initial={{ name: '', identityId: general.id, type: 'yes_no', frequency: { type: 'times_per_period', times: 1, period: 'day' } }}
+          identities={data.identities}
+          habits={data.habits}
+          // The minimum for the first vote: what, minimum version, when and where. The rest, whenever they like.
+          steps={['name', 'versions', 'intention']}
+          title={t('onboarding.habit')}
+          onBack={() => setStage('identity')}
+          onSave={async (draft) => {
+            await db.transaction('rw', db.identities, db.habits, async () => {
+              const fresh = newIdentity(identity, await db.identities.toArray())
+              const own = fresh.name ? withId<Identity>(fresh) : undefined
+              if (own) await db.identities.add(own)
+              const h = withId<Habit>(newHabit({ ...draft, identityId: own?.id ?? general.id, order: nextOrder(await db.habits.toArray()) }, new Date(), settings))
+              await db.habits.add(h)
+              setHabit(h)
+            })
+            // Moving on without touching the language accepts the suggested one: it's saved in Settings (and in the backup).
+            await saveSettings({ language: i18n.resolvedLanguage as LanguageCode })
           }}
-          onBack={() => setStage('language')}
-        >
-          <Input aria-labelledby="stage-title" value={identity} onChange={(e) => setIdentity(e.target.value)} placeholder={t('identities.example')} autoComplete="off" />
-        </OnboardingStep>
+          onFinish={() => setStage('log')}
+        />
       )
-    case 'log':
-      return (
-        <OnboardingStep key="log" title={t('onboarding.log.title')} help={t('onboarding.log.help')} onNotNow={() => setStage('done')}>
-          {/* The same gesture as on Today: tapping logs the minimum version. */}
-          <Button type="button" className="min-h-16 w-full text-lg" onClick={logFirst}>
-            {t('today.minimum', { text: habit?.minimumVersion || habit?.name })}
-          </Button>
-        </OnboardingStep>
-      )
-    case 'done': {
-      // On iPhone/iPad it was offered first (installing now would lose what was just created); installed, no need.
-      const offerInstall = !isIos() && !isInstalled()
-      return (
-        <OnboardingStep
-          key="done"
-          title={t(offerInstall ? 'onboarding.install.title' : 'onboarding.done.title')}
-          help={t(offerInstall ? 'onboarding.install.help' : 'onboarding.done.help')}
-          onNext={() => navigate('/')}
-          nextLabel={t('onboarding.start')}
-        >
-          {voted && (
-            <p className="rounded-lg bg-primary p-3 text-lg font-bold text-primary-foreground">
-              {t('today.celebration', { identity: identity.trim() || t('identity.general') })}
-            </p>
-          )}
-          {offerInstall && <InstallOffer />}
-          <StorageStatus />
-        </OnboardingStep>
-      )
+
+    const logFirst = async () => {
+      if (!habit) return
+      const action = tap({ habit, logs: [], now: new Date(), settings })
+      if (action.type === 'log') await db.logs.add(withId<Log>(action.log))
+      setVoted(true)
+      setStage('done')
     }
-  }
+
+    switch (stage) {
+      case 'install':
+        return (
+          <OnboardingStep
+            key="install"
+            title={t('onboarding.install.title')}
+            help={t('onboarding.install.ios.help')}
+            extra={
+              <Button type="button" variant="secondary" onClick={() => setStage('language')}>
+                {t('onboarding.install.ios.browser')}
+              </Button>
+            }
+          >
+            <IosInstallSteps />
+          </OnboardingStep>
+        )
+      case 'language':
+        return (
+          <OnboardingStep
+            key="language"
+            title={t('onboarding.language.title')}
+            help={t('onboarding.language.help')}
+            onNext={() => setStage('identity')}
+            onBack={installFirst ? () => setStage('install') : undefined}
+            extra={<RestoreHere />}
+          >
+            <LanguagePicker />
+          </OnboardingStep>
+        )
+      case 'identity':
+        return (
+          <OnboardingStep
+            key="identity"
+            title={t('onboarding.identity.title')}
+            help={t('onboarding.identity.help')}
+            onNext={() => setStage('habit')}
+            onNotNow={() => {
+              setIdentity('')
+              setStage('habit')
+            }}
+            onBack={() => setStage('language')}
+          >
+            <Input aria-labelledby="stage-title" value={identity} onChange={(e) => setIdentity(e.target.value)} placeholder={t('identities.example')} autoComplete="off" />
+          </OnboardingStep>
+        )
+      case 'log':
+        return (
+          <OnboardingStep key="log" title={t('onboarding.log.title')} help={t('onboarding.log.help')} onNotNow={() => setStage('done')}>
+            {/* The same gesture as on Today: tapping logs the minimum version. */}
+            <Button type="button" className="min-h-16 w-full text-lg" onClick={logFirst}>
+              {t('today.minimum', { text: habit?.minimumVersion || habit?.name })}
+            </Button>
+          </OnboardingStep>
+        )
+      case 'done': {
+        // On iPhone/iPad it was offered first (installing now would lose what was just created); installed, no need.
+        const offerInstall = !isIos() && !isInstalled()
+        return (
+          <OnboardingStep
+            key="done"
+            title={t(offerInstall ? 'onboarding.install.title' : 'onboarding.done.title')}
+            help={t(offerInstall ? 'onboarding.install.help' : 'onboarding.done.help')}
+            onNext={() => navigate('/')}
+            nextLabel={t('onboarding.start')}
+          >
+            {voted && (
+              <p className="rounded-lg bg-primary p-3 text-lg font-bold text-primary-foreground">
+                {t('today.celebration', { identity: identity.trim() || t('identity.general') })}
+              </p>
+            )}
+            {offerInstall && <InstallOffer />}
+            <StorageStatus />
+          </OnboardingStep>
+        )
+      }
+    }
+  })()
+  return (
+    // `relative`: the leaving stage is lifted out of the flow onto it, so both stages move at once. `propagate`: when
+    // onboarding itself leaves, so does its stage, title included (one h1 in the header).
+    <div className="relative">
+      <AnimatePresence mode="popLayout" initial={false} custom={direction} propagate>
+        <Step key={stage} direction={direction}>
+          {content}
+        </Step>
+      </AnimatePresence>
+    </div>
+  )
 }
 
 /** One onboarding step: focused title, Pepita's tip, content and buttons. */

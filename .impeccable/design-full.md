@@ -244,6 +244,7 @@ One horizontal model for every screen that isn't a root (Today and onboarding ar
 - **Header:** the leaving screen gives up the header at once, so there is only ever one page heading; the new title fades in (base). After in-app navigation the focus lands on the new heading.
 - **Scroll:** a new screen starts at the top; back restores where the person was, waiting for a screen still loading its data to grow tall enough.
 - **Loading:** a screen whose code is still loading shows its skeleton inside the same transition.
+- **Steps:** wizard and onboarding steps move the same way: "Next" and "Not now" go forward, "Back" goes back; the focus lands on the new step's title. The wizard's progress bar glides to its new length (slow, ease out; instant with reduced motion).
 - **Held back:** when the wizard's unsaved changes hold a navigation, nothing moves until the person chooses.
 - **Reduced motion:** opacity only, no travel.
 
