@@ -1,8 +1,10 @@
 import { ChevronLeft } from 'lucide-react'
+import { m, useIsPresent } from 'motion/react'
 import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Link, matchPath, useLocation, useNavigate } from 'react-router'
+import { useSwipeBack } from '@/components/SwipeBack'
 import { Button, buttonVariants } from '@/components/ui/button'
 
 /** The header's slot: every screen puts its title (its h1) and "back" there. */
@@ -43,7 +45,7 @@ export function StepProgress({ n, total }: { n: number; total: number }) {
       <p className="text-sm text-muted-foreground">{t('wizard.step', { n, total })}</p>
       {/* The sentence already says it: the bar is for the eye. */}
       <div aria-hidden className="h-0.5 overflow-hidden rounded-full bg-border">
-        <div className="h-full bg-primary motion-safe:transition-[width]" style={{ width: `${(n / total) * 100}%` }} />
+        <div className="h-full bg-primary duration-(--motion-slow) ease-out motion-safe:transition-[width]" style={{ width: `${(n / total) * 100}%` }} />
       </div>
     </div>
   )
@@ -53,6 +55,7 @@ export function StepProgress({ n, total }: { n: number; total: number }) {
  * Puts the screen's title and its "back" in the header. `onBack` (a screen's own steps) wins over the route's. Without a slot, renders nothing.
  * It's also where a screen arrives: it names the page and, after navigating inside the app, takes the focus the pressed link
  * dropped with it, so a screen reader announces the new screen. `action`: an icon button right after the title (e.g. edit).
+ * A leaving screen gives the slot up at once, so there's only ever one h1; the arriving title fades in.
  */
 export function ScreenHeader({ title, id, onBack, action }: { title: string; id?: string; onBack?: () => void; action?: ReactNode }) {
   const { t } = useTranslation()
@@ -61,33 +64,40 @@ export function ScreenHeader({ title, id, onBack, action }: { title: string; id?
   const navigate = useNavigate()
   const heading = useRef<HTMLHeadingElement>(null)
   const { key } = useLocation()
+  const isPresent = useIsPresent()
+  // What "back" does, for the control and the swipe alike: the screen's own steps, else back through the history when
+  // the app is behind (identity → habit → back is the identity; the review keeps its week), else the route's parent.
+  const goBack = () => void (canGoBack() ? navigate(-1) : routeBack && navigate(routeBack.to))
+  const back = onBack ?? (routeBack ? goBack : undefined)
+  const swipeX = useSwipeBack(isPresent ? back : undefined)
   useEffect(() => {
     document.title = `${title} · Pepita`
   }, [title])
   useEffect(() => {
     // Not on the first load ("default"): focus starts at the top, where the skip link is. Only focus that fell to the page
     // moves: a screen that places it itself (the wizard's first field, a step's title) or a control still on screen
-    // (a filter chip that changed the URL) keeps it.
-    if (key !== 'default' && (!document.activeElement || document.activeElement === document.body)) heading.current?.focus()
+    // (a filter chip that changed the URL) keeps it. A pressed link still in the leaving screen (inert) counts as dropped.
+    const active = document.activeElement
+    if (key !== 'default' && (!active || active === document.body || active.closest('[inert]'))) heading.current?.focus()
   }, [key])
-  if (!slot) return null
+  if (!slot || !isPresent) return null
   return createPortal(
-    <>
+    // The first load is already there, title included.
+    // It follows the finger along with its screen during a swipe back.
+    <m.div initial={key === 'default' ? false : { opacity: 0 }} animate={{ opacity: 1 }} style={{ x: swipeX }} className="flex min-w-0 items-center gap-1">
       {onBack ? (
         <Button type="button" variant="ghost" size="icon" aria-label={t('wizard.back')} onClick={onBack} className={backClass}>
           <ChevronLeft aria-hidden className="size-6" />
         </Button>
       ) : (
         routeBack && (
-          // Back through the history when the app is behind (identity → habit → back is the identity; the review keeps its
-          // week): it can be any screen, so it's just "Back". The link stays for the case with nothing behind.
+          // Back through the history can be any screen, so it's just "Back". The link names the parent it falls back to.
           <Link
             to={routeBack.to}
             aria-label={canGoBack() ? t('wizard.back') : routeBack.label}
             onClick={(e) => {
-              if (!canGoBack()) return
               e.preventDefault()
-              void navigate(-1)
+              goBack()
             }}
             className={buttonVariants({ variant: 'ghost', size: 'icon', className: backClass })}
           >
@@ -99,7 +109,7 @@ export function ScreenHeader({ title, id, onBack, action }: { title: string; id?
         {title}
       </h1>
       {action}
-    </>,
+    </m.div>,
     slot,
   )
 }

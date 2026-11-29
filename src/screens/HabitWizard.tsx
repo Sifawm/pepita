@@ -1,12 +1,15 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Archive, ArchiveRestore, ChevronDown, Sparkles } from 'lucide-react'
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { AnimatePresence, useIsPresent } from 'motion/react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useBlocker, useNavigate, useParams, useSearchParams, type Blocker } from 'react-router'
 import { DeleteHabit } from '@/components/DeleteHabit'
 import { QuantitativeFields } from '@/components/QuantitativeInputs'
 import { FrequencyPicker } from '@/components/FrequencyPicker'
+import { Step } from '@/components/motion'
 import { ScreenHeader, StepProgress, useBackToOrigin } from '@/components/ScreenHeader'
+import { useDirection } from '@/components/transitions'
 import { Button } from '@/components/ui/button'
 import { useFormError } from '@/components/ui/form-error'
 import { Input } from '@/components/ui/input'
@@ -184,6 +187,7 @@ export function Wizard({
   // A sentence about the previous step's field never stays on the next one.
   const setN = (i: number) => (clear(), setStep(i))
   const step = steps[n]
+  const direction = useDirection(n)
   const isLast = n === steps.length - 1
   const backToOrigin = useBackToOrigin(habit ? `/habit/${habit.id}` : '/')
   const back = editing ? backToOrigin : n > 0 ? () => setN(n - 1) : onBack
@@ -248,7 +252,7 @@ export function Wizard({
     update(Object.fromEntries(step.fields.map((f) => [f, initial[f]])))
     next()
   }
-  const guard = blocker.state === 'blocked' && <LeaveGuard blocker={blocker} />
+  const guard = <AnimatePresence>{blocker.state === 'blocked' && <LeaveGuard blocker={blocker} />}</AnimatePresence>
 
   if (editing)
     return (
@@ -316,17 +320,24 @@ export function Wizard({
   return (
     <div className="space-y-8">
       <ScreenHeader title={heading} onBack={back} />
-      <form ref={form} onSubmit={next} {...validation} className="space-y-8">
+      {/* `relative`: the leaving step is lifted out of the flow onto it, so both steps move at once. */}
+      <form ref={form} onSubmit={next} {...validation} className="relative space-y-8">
         <StepProgress n={n + 1} total={steps.length} />
 
-        <section key={step.key} className="space-y-4 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150">
-          <SectionHeading id="step-title" ref={titleRef} tabIndex={-1} className="outline-none">
-            {t(`wizard.${step.key}.title`)}
-          </SectionHeading>
-          <PepitaSays step={step.key} />
-          <step.Field {...props} />
-          {message}
-        </section>
+        {/*
+          Steps move like screens: "Next" and "Not now" go forward, "Back" goes back. Only the arriving step's title has the
+          id (the fields are labelled by it) and the ref (it takes the focus); the leaving one is inert.
+        */}
+        <AnimatePresence mode="popLayout" initial={false} custom={direction}>
+          <Step key={step.key} direction={direction}>
+            <section className="space-y-4">
+              <StepTitle ref={titleRef}>{t(`wizard.${step.key}.title`)}</StepTitle>
+              <PepitaSays step={step.key} />
+              <step.Field {...props} />
+              {message}
+            </section>
+          </Step>
+        </AnimatePresence>
 
         {/* One filled button per step (W-02): skipping is a quiet text action. */}
         <div className="flex flex-col gap-3">
@@ -353,6 +364,16 @@ function PepitaSays({ step }: { step: string }) {
         {t(`wizard.${step}.help`)}
       </span>
     </p>
+  )
+}
+
+/** A wizard step's title, focusable. Only the present step carries the `step-title` id: a leaving one gives it up. */
+function StepTitle({ ref, children }: { ref: Ref<HTMLHeadingElement>; children: ReactNode }) {
+  const isPresent = useIsPresent()
+  return (
+    <SectionHeading id={isPresent ? 'step-title' : undefined} ref={ref} tabIndex={-1} className="outline-none">
+      {children}
+    </SectionHeading>
   )
 }
 

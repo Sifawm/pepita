@@ -1,11 +1,15 @@
 import { liveQuery } from 'dexie'
 import { Settings } from 'lucide-react'
+import { AnimatePresence } from 'motion/react'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { createHashRouter, Link, Outlet, RouterProvider, useLocation, useRouteError } from 'react-router'
+import { createHashRouter, Link, RouterProvider, ScrollRestoration, useLocation, useOutlet, useRouteError } from 'react-router'
 import { SaveFailure } from '@/components/Failures'
 import { Notifications } from '@/components/Reminders'
+import { Step } from '@/components/motion'
 import { HeaderSlot, ScreenHeader } from '@/components/ScreenHeader'
+import { SwipeBack } from '@/components/SwipeBack'
+import { useDirection } from '@/components/transitions'
 import { buttonVariants } from '@/components/ui/button'
 import { ScreenSkeleton } from '@/components/ui/skeleton'
 import { db, readSettings, reconcileStoredDiagnoses, useSettings } from '@/db'
@@ -91,7 +95,7 @@ function Header({ onSlot }: { onSlot: (slot: HTMLElement | null) => void }) {
   return (
     <header className="flex min-h-14 items-center justify-between gap-2 py-2 print:hidden">
       {/* Each screen fills this with `ScreenHeader`: its title and "back". */}
-      <div ref={onSlot} className="flex min-w-0 items-center gap-1" />
+      <div ref={onSlot} className="flex min-w-0" />
       {pathname !== '/settings' && (
         <Link to="/settings" aria-label={t('settings.title')} className={buttonVariants({ variant: 'ghost', size: 'icon' })}>
           {/* Navigation, like "back": 24px. */}
@@ -102,14 +106,44 @@ function Header({ onSlot }: { onSlot: (slot: HTMLElement | null) => void }) {
   )
 }
 
+/**
+ * The router restores the scroll right away, but a screen still loading its data (Today shows its skeleton) can be too
+ * short to reach it: follow the page as it grows until it gets there, the person takes over, or a second passes.
+ */
+function useScrollCatchUp() {
+  const { key } = useLocation()
+  useEffect(() => {
+    const y = router.state.restoreScrollPosition
+    if (typeof y !== 'number' || window.scrollY >= y) return
+    const growing = new ResizeObserver(() => {
+      window.scrollTo(0, y)
+      if (window.scrollY >= y) stop()
+    })
+    const timeout = setTimeout(() => stop(), 1000)
+    const stop = () => {
+      growing.disconnect()
+      clearTimeout(timeout)
+      for (const type of ['touchstart', 'wheel', 'keydown']) window.removeEventListener(type, stop)
+    }
+    growing.observe(document.body)
+    for (const type of ['touchstart', 'wheel', 'keydown']) window.addEventListener(type, stop, { passive: true })
+    return stop
+  }, [key])
+}
+
 /** The frame every screen shares: header slot, skip link and the global notices. */
 function Layout() {
   const { t } = useTranslation()
   const [slot, setSlot] = useState<HTMLElement | null>(null)
-  // The body (not the header) settles in on a route change; a search-only change keeps the pathname and doesn't re-animate.
+  // The screen as matched now: a leaving screen keeps the one it was rendered with.
+  const outlet = useOutlet()
   const { pathname, key } = useLocation()
+  // Deeper or back, from the history index; only on a location change (a blocker reverting "back" moves the index alone).
+  const direction = useDirection(window.history.state?.idx, key)
+  useScrollCatchUp()
   return (
     <>
+      <ScrollRestoration />
       <Notifications />
       <SaveFailure />
       <a
@@ -127,13 +161,20 @@ function Layout() {
         {/* Installed on iOS (`viewport-fit=cover`), the page starts under the status bar: the top inset keeps the header below it. */}
         <div className="mx-auto max-w-md px-4 pt-[env(safe-area-inset-top)] pb-[calc(2.5rem+env(safe-area-inset-bottom))] print:max-w-none print:p-0">
           <Header onSlot={setSlot} />
-          <main id="main" tabIndex={-1} className="outline-none">
-            <Suspense fallback={<ScreenSkeleton />}>
-              {/* `key` restarts the fade on every screen; "default" is the first load, which should already be there. */}
-              <div key={pathname} className={key !== 'default' ? 'motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-200' : undefined}>
-                <Outlet />
-              </div>
-            </Suspense>
+          {/* `relative`: the leaving screen is lifted out of the flow onto it, so both screens move at once. */}
+          <main id="main" tabIndex={-1} className="relative outline-none">
+            {/*
+              A screen per pathname (a search-only change stays put), sliding by the direction of the navigation; the first
+              load is already there. Each screen has its own Suspense, so one still loading shows its skeleton inside its
+              own transition and never holds the leaving one. Swiping right takes a screen back.
+            */}
+            <AnimatePresence mode="popLayout" initial={false} custom={direction}>
+              <Step key={pathname} direction={direction}>
+                <SwipeBack>
+                  <Suspense fallback={<ScreenSkeleton />}>{outlet}</Suspense>
+                </SwipeBack>
+              </Step>
+            </AnimatePresence>
           </main>
         </div>
       </HeaderSlot.Provider>

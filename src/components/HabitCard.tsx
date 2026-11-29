@@ -1,8 +1,10 @@
 import { AlertCircle, CalendarDays, Check, Circle, Ellipsis } from 'lucide-react'
+import { AnimatePresence, m } from 'motion/react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { Link } from 'react-router'
+import { appear, collapse } from '@/components/transitions'
 import { AddValueForm } from '@/components/QuantitativeInputs'
 import { SkipAndPause } from '@/components/Pauses'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -14,9 +16,13 @@ import { Sheet, SheetGroup } from '@/components/ui/sheet'
 import { cardVariants } from '@/components/ui/card'
 import { withId, db } from '@/db'
 import { annotate, relapse, addValue, logicalDay, periodUnit, tap, type Settings, type Log, type TodayCard } from '@/domain'
+import { haptic } from '@/lib/haptics'
 import { cn, formatDay, identityName, quantitativeProgress, phraseText } from '@/lib/utils'
 
-/** Calibration: how long to hold for the full version. Tune it with real use. */
+/**
+ * Calibration: how long to hold for the full version. Tune it with real use. A gesture threshold, not an animation
+ * duration (so not a motion token): the hold ring is drawn over exactly this time (`--ring-ms`, after its delay).
+ */
 const LONG_PRESS_MS = 500
 /** The hold ring waits this long before drawing, so an ordinary tap never flashes it. */
 const HOLD_RING_DELAY_MS = 120
@@ -70,6 +76,8 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: Car
       : null
   const menuButton = useRef<HTMLButtonElement>(null)
   const [notice, setNotice] = useState('')
+  // The check pops only for a vote cast here: done cards already on screen when Today opens just sit.
+  const [logged, setLogged] = useState(false)
   const status = done
     ? q
       ? t(period.status === 'done_full' ? 'quantitative.status.full' : 'quantitative.status.minimum')
@@ -92,9 +100,13 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: Car
 
   const onAdd = async (value: number) => {
     open()
+    setLogged(true)
     const { log, vote } = addValue({ habit, logs, value, now: new Date(), settings })
     await db.logs.add(withId<Log>(log))
-    if (vote) celebrate()
+    if (vote) {
+      haptic('minimum')
+      celebrate()
+    }
   }
 
   // A removed check-in is announced by the shared toast in Today; keep the log here so the menu can forward it.
@@ -112,6 +124,7 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: Car
     open()
     // The instant of the tap, not the last time the screen was painted.
     const now = new Date()
+    setLogged(true)
     // Decided on the stored logs, in the transaction that writes: a quick second tap sees the first one's log
     // before the screen repaints, instead of logging the day twice.
     const removedLog = await db.transaction('rw', db.logs, async () => {
@@ -122,7 +135,10 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: Car
       return own.find((l) => l.id === action.logId)
     })
     if (removedLog) notifyUndo(removedLog)
-    else celebrate()
+    else {
+      haptic(version)
+      celebrate()
+    }
   }
   const undo = async () => {
     open()
@@ -169,7 +185,7 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: Car
           )}
         >
           {done ? (
-            <Check className="size-6" />
+            <Check className={cn('size-6', logged && 'motion-safe:animate-check-pop')} />
           ) : q ? (
             // A number inside the ring reads as a gauge, not as a circle to tap.
             <span className="text-xs font-bold text-muted-foreground tabular-nums">
@@ -190,7 +206,7 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: Car
                 pathLength={1}
                 strokeDasharray={1}
                 strokeDashoffset={1 - fraction}
-                className="transition-[stroke-dashoffset] duration-500 ease-out motion-reduce:transition-none"
+                className="transition-[stroke-dashoffset] duration-(--motion-slow) ease-out motion-reduce:transition-none"
               />
             </svg>
           )}
@@ -220,7 +236,8 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: Car
                 style={
                   holding
                     ? ({ '--ring-ms': `${LONG_PRESS_MS - HOLD_RING_DELAY_MS}ms`, transitionDelay: `${HOLD_RING_DELAY_MS}ms` } as CSSProperties)
-                    : { transitionDuration: '150ms' }
+                    : // Let go early, it retracts: an exit, the fast step.
+                      { transitionDuration: 'var(--motion-fast)' }
                 }
               />
             </svg>
@@ -229,11 +246,11 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: Car
       )}
       {/* Struck through once done: a sense of task completed (aria-pressed and the text already state it).
           text-decoration can't animate, so the title's stroke is a background line whose width grows; clone repeats it on every wrapped line. */}
-      <span className={cn('min-w-0 flex-1 transition-colors duration-300', done && 'text-muted-foreground')}>
+      <span className={cn('min-w-0 flex-1 transition-colors duration-(--motion-slow)', done && 'text-muted-foreground')}>
         <span id={`name-${habit.id}`} className="block text-lg font-semibold break-words">
           <span
             className={cn(
-              'box-decoration-clone bg-[linear-gradient(currentColor,currentColor)] bg-[position:0_55%] bg-no-repeat transition-[background-size] duration-300 ease-out motion-reduce:transition-none',
+              'box-decoration-clone bg-[linear-gradient(currentColor,currentColor)] bg-[position:0_55%] bg-no-repeat transition-[background-size] duration-(--motion-slow) ease-out motion-reduce:transition-none',
               done ? 'bg-[length:100%_2px]' : 'bg-[length:0%_2px]',
             )}
           >
@@ -241,9 +258,14 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: Car
           </span>
         </span>
         <span id={`details-${habit.id}`}>
-          {recovering && !done && (
-            <span className="block text-sm font-semibold text-primary">{t(q ? 'recovery.suggestion' : 'recovery.suggestionGesture')}</span>
-          )}
+          {/* The recovery suggestion folds away once done and back if undone. */}
+          <AnimatePresence initial={false}>
+            {recovering && !done && (
+              <m.span key="recovery" {...collapse()} className="block text-sm font-semibold text-primary">
+                {t(q ? 'recovery.suggestion' : 'recovery.suggestionGesture')}
+              </m.span>
+            )}
+          </AnimatePresence>
           {/* The intention phrase already ends with the minimum version: never both. */}
           {card.phrase ? (
             <span className="block break-words first-letter:uppercase">{phraseText(card.phrase, t)}</span>
@@ -332,9 +354,9 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: Car
             className={cn(
               box,
               stack,
-              'touch-manipulation select-none transition-colors outline-none [-webkit-touch-callout:none]',
+              'touch-manipulation select-none pressable done-transition outline-none [-webkit-touch-callout:none]',
               'focus-visible:focus-ring',
-              !done && 'hover:bg-muted',
+              done ? 'active:pressed-accent' : 'hover:bg-muted active:pressed-muted',
             )}
           >
             {content}
@@ -366,6 +388,8 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: Car
         </div>
       </div>
 
+      {/* Slides out on close; leaving Today ("Edit") takes it along instead of leaving it over the next screen. */}
+      <AnimatePresence propagate>
       {panel === 'menu' && (
         // Accessible alternative to the long press: every action as a button, in a sheet by the thumb that doesn't push
         // the list. "Log" what happened today; "Organize" the habit itself.
@@ -412,6 +436,7 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: Car
           </SheetGroup>
         </Sheet>
       )}
+      </AnimatePresence>
       <Notice>{notice}</Notice>
 
       {panel === 'note' && last && <NoteEditor log={last} onClose={closeMenu} />}
@@ -519,6 +544,7 @@ function AvoidCard({ card, settings, panel, open }: CardProps) {
         />
       )}
 
+      <AnimatePresence propagate>
       {panel === 'menu' && (
         <Sheet title={habit.name} onClose={() => close(menuButton.current)}>
           {relapsed && (
@@ -544,6 +570,7 @@ function AvoidCard({ card, settings, panel, open }: CardProps) {
           </SheetGroup>
         </Sheet>
       )}
+      </AnimatePresence>
       <Notice>{notice}</Notice>
     </div>
   )
@@ -602,6 +629,9 @@ export function NoteEditor({ log, onClose }: { log: Log; onClose: () => void }) 
   )
 }
 
+/** The "+1 vote" toast grows in from just below and shrinks back down to leave. */
+const celebrationMotion = appear({ y: 16, scale: 0.9 })
+
 /** "+1 vote · identity". Goes away on its own unless it has focus; the note stays at hand in the menu. */
 export function Celebration({
   text,
@@ -638,13 +668,19 @@ export function Celebration({
       <p id="celebration-text" role="status" className="sr-only">
         {text && <span key={animationKey}>{text}</span>}
       </p>
+      {/* A new celebration replaces the old one in place: the old one fades out over it while the new one comes in. */}
+      <AnimatePresence mode="popLayout">
       {text && (
-        <div
+        <m.div
           key={animationKey}
+          variants={celebrationMotion}
+          initial="enter"
+          animate="center"
+          exit="exit"
           onFocus={() => setPinned(true)}
           onBlur={() => setPinned(false)}
           // Wraps: with large text the button drops below the sentence instead of leaving the screen.
-          className="pointer-events-auto flex flex-wrap items-center justify-between gap-3 rounded-lg bg-primary p-3 pl-4 text-primary-foreground shadow-lg motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-90 motion-safe:slide-in-from-bottom-4"
+          className="pointer-events-auto flex flex-wrap items-center justify-between gap-3 rounded-lg bg-primary p-3 pl-4 text-primary-foreground shadow-lg"
         >
           {/* 10rem basis: beside the button at normal sizes, on its own line once the text is large. */}
           <span aria-hidden className="min-w-0 flex-[1_1_10rem] text-lg font-bold">
@@ -653,8 +689,9 @@ export function Celebration({
           <Button variant="secondary" aria-describedby="celebration-text" onClick={onAddNote}>
             {t('today.addNote')}
           </Button>
-        </div>
+        </m.div>
       )}
+      </AnimatePresence>
     </>
   )
 }

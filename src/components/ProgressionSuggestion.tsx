@@ -121,7 +121,7 @@ export function ProgressionNotices({ items }: { items: { habit: Habit; suggestio
           <li key={habit.id}>
             <Link
               to={`/habit/${habit.id}`}
-              className="inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-semibold text-primary underline-offset-4 outline-none hover:underline focus-visible:focus-ring"
+              className="inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-semibold text-primary underline-offset-4 outline-none hover:underline active:underline focus-visible:focus-ring"
             >
               <Icon aria-hidden className="size-4 shrink-0" />
               {t('progression.notice', { name: habit.name })}

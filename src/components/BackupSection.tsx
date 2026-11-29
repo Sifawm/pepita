@@ -1,4 +1,5 @@
 import { Download, FileSpreadsheet, Upload } from 'lucide-react'
+import { AnimatePresence } from 'motion/react'
 import { useRef, useState, type ChangeEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -116,6 +117,7 @@ export function RestoreBackup({ onRestored }: { onRestored?: () => void }) {
         </p>
       )}
 
+      <AnimatePresence>
       {pending && (
         <ConfirmDialog
           title={t('backups.confirmTitle')}
@@ -134,6 +136,7 @@ export function RestoreBackup({ onRestored }: { onRestored?: () => void }) {
           </Button>
         </ConfirmDialog>
       )}
+      </AnimatePresence>
 
       <Notice>{notice}</Notice>
     </section>

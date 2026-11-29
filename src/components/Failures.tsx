@@ -1,7 +1,9 @@
 import Dexie from 'dexie'
 import { CircleAlert } from 'lucide-react'
+import { AnimatePresence, m } from 'motion/react'
 import { Component, useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { appear } from '@/components/transitions'
 import { Button } from '@/components/ui/button'
 import { cardVariants } from '@/components/ui/card'
 import { db } from '@/db'
@@ -47,6 +49,9 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
   }
 }
 
+/** The save-failure notice rises from the thumb and sinks back. */
+const failureMotion = appear({ y: 16 })
+
 /**
  * Says so when a write fails, so a check-in never vanishes in silence. It hears the rejections nobody handled:
  * every write is awaited inside an async handler, because a bare Dexie promise left un-awaited fails without a trace.
@@ -75,18 +80,25 @@ export function SaveFailure() {
   return (
     // Stays until closed: a failure that fades on its own can be missed. Above Today's floating stack, by the thumb.
     <div role="alert" className="pointer-events-none fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 mx-auto max-w-md print:hidden">
-      {failure && (
-        <div
-          key={failure.n}
-          className={cardVariants({ padding: 'inline', className: 'pointer-events-auto flex flex-wrap items-center gap-3 pl-4 shadow-lg motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-4' })}
-        >
-          <CircleAlert aria-hidden className="size-5 shrink-0 text-destructive" />
-          <p className="min-w-0 flex-[1_1_10rem] font-semibold">{failure.text}</p>
-          <Button variant="secondary" onClick={() => setFailure(undefined)}>
-            {t('failure.close')}
-          </Button>
-        </div>
-      )}
+      {/* Sinks out when closed; a new failure replaces the old one in place. */}
+      <AnimatePresence mode="popLayout">
+        {failure && (
+          <m.div
+            key={failure.n}
+            variants={failureMotion}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            className={cardVariants({ padding: 'inline', className: 'pointer-events-auto flex flex-wrap items-center gap-3 pl-4 shadow-lg' })}
+          >
+            <CircleAlert aria-hidden className="size-5 shrink-0 text-destructive" />
+            <p className="min-w-0 flex-[1_1_10rem] font-semibold">{failure.text}</p>
+            <Button variant="secondary" onClick={() => setFailure(undefined)}>
+              {t('failure.close')}
+            </Button>
+          </m.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }
