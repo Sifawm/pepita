@@ -140,7 +140,7 @@ Colors: primary: cricket-green #2f6b4f; neutral: paper-cream #fbf8f3; error: emb
 Fonts: Nunito Variable (display, headline, title, body, label, caption, vote-numeral)
 Spacing: xs 4px, sm 8px, md 12px, lg 16px, xl 24px, 2xl 32px
 Radius: sm 8px, md 10px, lg 12px, xl 16px, full 9999px
-Motion: fast 100ms (press), base 220ms (enter), slow 340ms (progress, emphasis); ease-out cubic-bezier(0.22, 1, 0.36, 1), ease-in-out cubic-bezier(0.65, 0, 0.35, 1); exits a step shorter
+Motion: fast 100ms (press), base 220ms (enter), slow 340ms (progress, emphasis); ease-out cubic-bezier(0.22, 1, 0.36, 1), ease-in-out cubic-bezier(0.65, 0, 0.35, 1); exits a step shorter (screens, overlays and folding leave over fast)
 Navigation: deeper slides in from the right, back slides out to the right (28px + fade, both screens at once; opacity only with reduced motion); one h1 at a time; new screens start at the top, back restores the scroll
 Swipe back: where the header has a back, a rightward touch drag anywhere on the screen does what it does; the screen follows the finger over a slightly dimmed page, goes back past 35% of the width or above 500px/s, else springs back (fade with reduced motion)
 North Star: "The Quiet Conscience"

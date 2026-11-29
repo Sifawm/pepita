@@ -3,7 +3,7 @@ import { CircleAlert } from 'lucide-react'
 import { AnimatePresence, m } from 'motion/react'
 import { Component, useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { appear } from '@/components/motion'
+import { appear } from '@/components/transitions'
 import { Button } from '@/components/ui/button'
 import { cardVariants } from '@/components/ui/card'
 import { db } from '@/db'
@@ -50,7 +50,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
 }
 
 /** The save-failure notice rises from the thumb and sinks back. */
-const rise = appear({ y: 16 })
+const failureMotion = appear({ y: 16 })
 
 /**
  * Says so when a write fails, so a check-in never vanishes in silence. It hears the rejections nobody handled:
@@ -85,7 +85,7 @@ export function SaveFailure() {
         {failure && (
           <m.div
             key={failure.n}
-            variants={rise}
+            variants={failureMotion}
             initial="enter"
             animate="center"
             exit="exit"

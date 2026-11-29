@@ -228,13 +228,15 @@ Motion answers a touch or says where something went: acknowledgement (a press, a
 
 ### Tokens
 Five theme-level values in `index.css`, read by CSS and by the JS motion config alike. Never a duration or curve by hand.
-- **Fast** (`--motion-fast`, 100ms): press feedback.
-- **Base** (`--motion-base`, 220ms): entrances (screens, steps, overlays) and folding sections.
+- **Fast** (`--motion-fast`, 100ms): press feedback, and exits (a screen or overlay leaving, a section folding away).
+- **Base** (`--motion-base`, 220ms): entrances (screens, steps, overlays) and opening a folding section.
 - **Slow** (`--motion-slow`, 340ms): progress and emphasis (the progress bar, a done card settling).
 - **Ease out** (`--motion-ease-out`, `cubic-bezier(0.22, 1, 0.36, 1)`; Tailwind's `ease-out`): anything arriving or answering.
 - **Ease in-out** (`--motion-ease-in-out`, `cubic-bezier(0.65, 0, 0.35, 1)`; Tailwind's `ease-in-out`): anything that changes size in place (folding).
 
-Exits are shorter than entrances: an exit takes a step down the scale from its entrance.
+Exits are shorter than entrances: an exit takes a step down the scale from its entrance (screens, overlays, folding and collapsing items all leave over fast).
+
+The long press's 500ms is a gesture threshold, not a duration: it lives with the habit card (`LONG_PRESS_MS`), and the hold ring is drawn over exactly that time.
 
 ### Press
 Everything pressable answers the finger on `:active`: buttons and links styled as buttons (through the shared variants), the habit card, filter chips and calendar days shrink to 97% (`pressable`, fast, ease out) and take a pressed fill, their own color with 15% ink (`active:pressed-<color>`: deeper in light, lifted in dark). With reduced motion only the color answers. Text links underline while pressed, as on hover. Hover stays for desktop.
@@ -250,10 +252,10 @@ One horizontal model for every screen that isn't a root (Today and onboarding ar
 - **Swipe back:** wherever the header shows a back (never on Today or onboarding's first step), a rightward drag starting anywhere on the screen does exactly what that back does: the history or the route's parent, the wizard's or onboarding's previous step, and the unsaved-changes confirmation. The header owns "back" and lends it to the gesture (`useSwipeBack`, `components/SwipeBack`). Touch only; it takes over once the finger has moved 10px and rightward movement outweighs vertical 1.5 times, so scrolling never starts it, and a drag starting in a text field or inside a dialog stays theirs. The screen and its header follow the finger while the page behind dims slightly (up to 20% black); the previous screen is not drawn underneath. Released past 35% of the width or faster than 500px/s rightward it goes back, unless flicked back to the left; otherwise it springs back (slow, no bounce). Going back carries the screen on to the right as the previous one comes in; a back that stays (a previous step, held by unsaved changes) springs it back. With reduced motion it still follows the finger and settles with a fade. The thresholds are named constants in `lib/motion` (`SWIPE_COMMIT_DISTANCE`, `SWIPE_COMMIT_VELOCITY`, `SWIPE_LOCK_DISTANCE`, `SWIPE_LOCK_RATIO`), for tuning on a device. Safari's own edge swipe may animate twice; accepted.
 
 ### Folding
-Every `details` opens and closes by height (base, ease in-out) through one global rule on `::details-content` with keyword size interpolation. Browsers without it snap open as before; reduced motion and print never animate.
+Every `details` opens and closes by height (ease in-out) through one global rule on `::details-content` with keyword size interpolation: it opens over base and closes over fast. Items that grow in and fold away (Today's diagnosis cards, a card's recovery line; `collapse()` in `components/transitions`) do the same: in over base, away over fast. Browsers without keyword size interpolation snap open as before; reduced motion and print never animate.
 
 ### Haptics
-On Android the phone answers a vote, and only a vote, through one helper (`haptic(kind)` in `lib/haptics`): logging the minimum version 10ms, the full version 20ms, a milestone showing 15/60/15. Never on navigation, ordinary buttons, undo or the swipe back, so a vibration always means a vote. Where the vibration API is missing (iOS, most desktops) it does nothing and everything else behaves the same. No setting: it is short enough not to need one.
+On Android the phone answers a vote, and only a vote, through one helper (`haptic(kind)` in `lib/haptics`): logging the minimum version 10ms (a tap, a quantitative value that completes the period, onboarding's first check-in), the full version 20ms, a milestone showing 15/60/15. Never on navigation, ordinary buttons, undo or the swipe back, so a vibration always means a vote. Where the vibration API is missing (iOS, most desktops) it does nothing and everything else behaves the same. No setting: it is short enough not to need one.
 
 ## Components
 
@@ -285,16 +287,16 @@ Tactile and calm: big enough to hit without looking, quiet at rest.
 No tab bar. A compact header (back chevron in Cricket Green, screen title, an optional edit icon, settings gear) and, at the bottom of Today, "New habit" (secondary, full width) above a row of three ghost shortcuts with icon and label: identities, weekly review, archived habits. Today has no filled primary: the habit cards are its action. Back goes where the person came from (identity → habit → back is the identity; the review keeps its week); only when nothing in the app is behind (a shared link) does it fall back to the route's parent. Every detail screen edits its own object from the header: a habit's pencil opens its edit page, an identity's opens rename and archive in place.
 
 ### Habit Card (signature)
-The whole card is the button: **tap logs the minimum version, long press (500ms) the full one.** While holding, a Cricket Green ring draws over the circle's border (waits 120ms so taps never flash it, then linear to 500ms; retracts in 150ms on early release; it stays closed until the done state replaces it; with reduced motion the whole ring fades in over the same time instead of drawing). Done cards show no ring.
+The whole card is the button: **tap logs the minimum version, long press (500ms) the full one.** While holding, a Cricket Green ring draws over the circle's border (waits 120ms so taps never flash it, then linear to 500ms; retracts over fast on early release; it stays closed until the done state replaces it; with reduced motion the whole ring fades in over the same time instead of drawing). Done cards show no ring.
 - **Rest:** white card, 64px minimum, 16px padding, a 40px empty circle in Pebble Stroke, the habit name in Title, then the intention phrase (or, without one, the minimum version: never both), environment and reward in Lichen Grey, a Lichen Grey metadata line (identity · counter · status; the gesture hint only until 7 days with check-ins) and the streak caption (hidden at 0, no "best" while it is the best). The button is named by the habit alone; everything else is its description.
-- **Done:** Moss Glow fill, Cricket Green border, filled green circle with a check, text drops to Lichen Grey, and a 2px stroke draws through the name over 300ms (instant with reduced motion). Casting the vote is a moment: the check pops in (scale 0.5 to 1, base, ease out; `animate-check-pop`) and the card eases into its fill and edge over the slow step (`settle`; the press stays fast), both instant with reduced motion. Cards already done when Today opens just sit.
+- **Done:** Moss Glow fill, Cricket Green border, filled green circle with a check, text drops to Lichen Grey, and a 2px stroke draws through the name over the slow step (`--motion-slow`, ease out; instant with reduced motion). Casting the vote is a moment: the check pops in (scale 0.5 to 1, base, ease out; `animate-check-pop`) and the card eases into its fill and edge over the slow step (`done-transition`; the press stays fast), both instant with reduced motion. Cards already done when Today opens just sit.
 - **Stable height:** done dims every line instead of removing it, so the list never jumps under the thumb. Removing a check-in (re-tap or menu) shows a quiet "Check-in removed · Redo" bar in the floating stack at the bottom for 5s (Escape dismisses it); Redo puts the same log back.
 - **Recovery:** 2px Cricket Green border plus a green "minimum version" suggestion line. Sorted to the top of Today.
 - **Avoid habits:** not tappable; a secondary "I slipped" button, and a dashed border once a relapse is logged.
 - **Side actions:** two stacked 44×44px bordered ghost buttons, fixed size at the card's top (they never stretch) (calendar, more options). "More options" opens a bottom sheet titled with the habit that duplicates every gesture as a button, the accessible alternative to the long press: "Log" (minimum, full, note, undo) and "Organize" (edit, skip, pause). Skipping and pausing wait folded behind their own row; the list never moves under the sheet.
 
 ### Bottom Sheet
-`Sheet` (`components/ui/sheet`): the native modal `<dialog>` docked to the bottom of the column, 16px top corners, at most 85% of the screen and scrolling inside, the safe-area inset below. Title on the left, a 44×44 "Close" on the right; Escape, the backdrop and "Close" all close it, and focus goes back to the button that opened it. Groups (`SheetGroup`) sit under a small Lichen Grey label. It floats, so it takes a shadow and slides up (motion-safe).
+`Sheet` (`components/ui/sheet`): the native modal `<dialog>` docked to the bottom of the column, 16px top corners, at most 85% of the screen and scrolling inside, the safe-area inset below. Title on the left, a 44×44 "Close" on the right; Escape, the backdrop and "Close" all close it, and focus goes back to the button that opened it as soon as it starts leaving, not after its exit: the page is usable again at once while the sheet sinks away, closed and inert (`useModal`). Groups (`SheetGroup`) sit under a small Lichen Grey label. It floats, so it takes a shadow and slides up (motion-safe).
 
 ### Celebration Toast (signature)
 "+1 vote · [identity]" in a Cricket Green bar fixed to the bottom of the column, with an "Add note" secondary button. Fades, scales and slides in; leaves after 5s unless focused; Escape dismisses. Only the sentence is a live region (announced once); the button sits outside it and opens the note editor, which takes focus. The milestone celebration is its larger sibling, in the same floating stack at the bottom, just above the toast, by the thumb and never over the header: white card, 2px green border, party icon, 16px radius.
@@ -310,7 +312,7 @@ The whole card is the button: **tap logs the minimum version, long press (500ms)
 - **Loading** (`ScreenSkeleton`): while a screen's code or data loads, a title bar and two card outlines in Oat Mist, pulsing (static with reduced motion), shown after 150ms so fast loads don't flash. Never an empty viewport.
 
 ### Confirmations
-- **Replacing all data or losing a draft:** a modal `ConfirmDialog` on the native `<dialog>` (focus trapped, Escape cancels, focus returns to the trigger), focus starting on the safe option. Its confirm button is `destructive` when data is destroyed.
+- **Replacing all data or losing a draft:** a modal `ConfirmDialog` on the native `<dialog>` (focus trapped, Escape cancels, focus returns to the trigger as soon as it starts leaving, while it fades out closed and inert), focus starting on the safe option. Its confirm button is `destructive` when data is destroyed.
 - **Deleting a habit, applying a suggestion:** in place, as a group named by its question, focus on Cancel, Escape cancels.
 
 ## Do's and Don'ts

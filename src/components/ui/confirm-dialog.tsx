@@ -1,12 +1,11 @@
 import { m } from 'motion/react'
 import { useId, useRef, type ReactNode } from 'react'
-import { appear } from '@/components/motion'
+import { appear } from '@/components/transitions'
 import { SectionHeading } from '@/components/ui/section-heading'
-import { leavingDialog, useModal } from '@/components/ui/use-modal'
-import { cn } from '@/lib/utils'
+import { useModal } from '@/components/ui/use-modal'
 
-/** Settles gently into place, and back to leave. */
-const settle = appear({ scale: 0.95 })
+/** Grows gently into place, and back to leave. */
+const dialogMotion = appear({ scale: 0.95 })
 
 /**
  * A confirmation that has to be read before going on (replacing all data, losing a draft): the native modal `<dialog>`,
@@ -17,7 +16,11 @@ const settle = appear({ scale: 0.95 })
 export function ConfirmDialog({ title, text, onCancel, children }: { title: string; text: ReactNode; onCancel: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
-  const isPresent = useModal(ref)
+  const modal = useModal(
+    ref,
+    dialogMotion,
+    'm-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg border bg-card p-6 text-card-foreground backdrop:bg-black/50',
+  )
   return (
     <m.dialog
       ref={ref}
@@ -25,15 +28,7 @@ export function ConfirmDialog({ title, text, onCancel, children }: { title: stri
       aria-labelledby={`${id}-title`}
       aria-describedby={`${id}-text`}
       onCancel={(e) => (e.preventDefault(), onCancel())}
-      inert={!isPresent}
-      variants={settle}
-      initial="enter"
-      animate="center"
-      exit="exit"
-      className={cn(
-        'm-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg border bg-card p-6 text-card-foreground backdrop:bg-black/50',
-        !isPresent && leavingDialog,
-      )}
+      {...modal}
     >
       <div className="space-y-4">
         <SectionHeading id={`${id}-title`}>{title}</SectionHeading>

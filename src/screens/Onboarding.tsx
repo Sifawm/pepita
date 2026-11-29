@@ -5,8 +5,9 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { RestoreBackup } from '@/components/BackupSection'
-import { Step, useStepDirection } from '@/components/motion'
+import { Step } from '@/components/motion'
 import { ScreenHeader } from '@/components/ScreenHeader'
+import { useDirection } from '@/components/transitions'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
@@ -15,6 +16,7 @@ import { SectionHeading } from '@/components/ui/section-heading'
 import { cardVariants } from '@/components/ui/card'
 import { withId, db, saveSettings, useSettings } from '@/db'
 import { newIdentity, newHabit, nextOrder, tap, type LanguageCode, type Habit, type Identity, type Log } from '@/domain'
+import { haptic } from '@/lib/haptics'
 import { isIos, isInstalled, install, useInstallPrompt, usePersistentStorage } from '@/lib/install'
 import { cn, focusById } from '@/lib/utils'
 import { Wizard } from '@/screens/HabitWizard'
@@ -46,7 +48,7 @@ export default function OnboardingScreen() {
   const [identity, setIdentity] = useState('')
   const [habit, setHabit] = useState<Habit>()
   const [voted, setVoted] = useState(false)
-  const direction = useStepDirection(STAGES.indexOf(stage))
+  const direction = useDirection(STAGES.indexOf(stage))
 
   if (!data || !settings) return <ScreenSkeleton />
   const general = data.identities.find((i) => i.isGeneral)!
@@ -82,7 +84,10 @@ export default function OnboardingScreen() {
     const logFirst = async () => {
       if (!habit) return
       const action = tap({ habit, logs: [], now: new Date(), settings })
-      if (action.type === 'log') await db.logs.add(withId<Log>(action.log))
+      if (action.type === 'log') {
+        await db.logs.add(withId<Log>(action.log))
+        haptic('minimum')
+      }
       setVoted(true)
       setStage('done')
     }

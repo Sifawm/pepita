@@ -257,12 +257,12 @@
       {
         "name": "motion-fast",
         "value": "100ms",
-        "purpose": "Press feedback (`--motion-fast`)."
+        "purpose": "Press feedback and exits: screens and overlays leaving, sections folding away (`--motion-fast`)."
       },
       {
         "name": "motion-base",
         "value": "220ms",
-        "purpose": "Entrances (screens, steps, overlays) and folding sections (`--motion-base`)."
+        "purpose": "Entrances (screens, steps, overlays) and sections opening (`--motion-base`)."
       },
       {
         "name": "motion-slow",
@@ -291,7 +291,7 @@
       },
       {
         "name": "details-fold",
-        "value": "height 220ms ease-in-out on ::details-content (interpolate-size)",
+        "value": "height ease-in-out on ::details-content (interpolate-size): open 220ms, close 100ms",
         "purpose": "Every folding section opens and closes by height; snaps as before without support; none with reduced motion or in print."
       },
       {
@@ -300,13 +300,13 @@
         "purpose": "The check arriving in a habit's circle when a vote is cast on screen (not on cards already done when Today opens); none with reduced motion."
       },
       {
-        "name": "done-settle",
-        "value": "background-color + border-color 340ms ease-out (`settle`, the press stays 100ms)",
+        "name": "done-transition",
+        "value": "background-color + border-color 340ms ease-out (`done-transition`, the press stays 100ms)",
         "purpose": "A habit card easing into its done fill and edge, and back on undo; instant with reduced motion."
       },
       {
         "name": "strike-through",
-        "value": "background-size 300ms ease-out",
+        "value": "background-size 340ms ease-out (`--motion-slow`)",
         "purpose": "Stroke drawn through a done habit name; none with reduced motion."
       },
       {
@@ -316,7 +316,7 @@
       },
       {
         "name": "milestone-in",
-        "value": "fade-in + zoom-in-75, 500ms; icon spin-in-45, 700ms",
+        "value": "fade-in + zoom-in-75, 220ms ease-out (`--motion-base`)",
         "purpose": "Milestone celebration entrance, motion-safe only."
       },
       {
@@ -326,7 +326,7 @@
       },
       {
         "name": "hold-ring-retract",
-        "value": "stroke-dashoffset + opacity 150ms ease-out",
+        "value": "stroke-dashoffset + opacity 100ms ease-out (`--motion-fast`)",
         "purpose": "Ring retracts when the hold is released early."
       }
     ],

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { Link } from 'react-router'
-import { appear, collapse } from '@/components/motion'
+import { appear, collapse } from '@/components/transitions'
 import { AddValueForm } from '@/components/QuantitativeInputs'
 import { SkipAndPause } from '@/components/Pauses'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -19,7 +19,10 @@ import { annotate, relapse, addValue, logicalDay, periodUnit, tap, type Settings
 import { haptic } from '@/lib/haptics'
 import { cn, formatDay, identityName, quantitativeProgress, phraseText } from '@/lib/utils'
 
-/** Calibration: how long to hold for the full version. Tune it with real use. */
+/**
+ * Calibration: how long to hold for the full version. Tune it with real use. A gesture threshold, not an animation
+ * duration (so not a motion token): the hold ring is drawn over exactly this time (`--ring-ms`, after its delay).
+ */
 const LONG_PRESS_MS = 500
 /** The hold ring waits this long before drawing, so an ordinary tap never flashes it. */
 const HOLD_RING_DELAY_MS = 120
@@ -100,7 +103,10 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: Car
     setLogged(true)
     const { log, vote } = addValue({ habit, logs, value, now: new Date(), settings })
     await db.logs.add(withId<Log>(log))
-    if (vote) celebrate()
+    if (vote) {
+      haptic('minimum')
+      celebrate()
+    }
   }
 
   // A removed check-in is announced by the shared toast in Today; keep the log here so the menu can forward it.
@@ -200,7 +206,7 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: Car
                 pathLength={1}
                 strokeDasharray={1}
                 strokeDashoffset={1 - fraction}
-                className="transition-[stroke-dashoffset] duration-500 ease-out motion-reduce:transition-none"
+                className="transition-[stroke-dashoffset] duration-(--motion-slow) ease-out motion-reduce:transition-none"
               />
             </svg>
           )}
@@ -230,7 +236,8 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: Car
                 style={
                   holding
                     ? ({ '--ring-ms': `${LONG_PRESS_MS - HOLD_RING_DELAY_MS}ms`, transitionDelay: `${HOLD_RING_DELAY_MS}ms` } as CSSProperties)
-                    : { transitionDuration: '150ms' }
+                    : // Let go early, it retracts: an exit, the fast step.
+                      { transitionDuration: 'var(--motion-fast)' }
                 }
               />
             </svg>
@@ -239,11 +246,11 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: Car
       )}
       {/* Struck through once done: a sense of task completed (aria-pressed and the text already state it).
           text-decoration can't animate, so the title's stroke is a background line whose width grows; clone repeats it on every wrapped line. */}
-      <span className={cn('min-w-0 flex-1 transition-colors duration-300', done && 'text-muted-foreground')}>
+      <span className={cn('min-w-0 flex-1 transition-colors duration-(--motion-slow)', done && 'text-muted-foreground')}>
         <span id={`name-${habit.id}`} className="block text-lg font-semibold break-words">
           <span
             className={cn(
-              'box-decoration-clone bg-[linear-gradient(currentColor,currentColor)] bg-[position:0_55%] bg-no-repeat transition-[background-size] duration-300 ease-out motion-reduce:transition-none',
+              'box-decoration-clone bg-[linear-gradient(currentColor,currentColor)] bg-[position:0_55%] bg-no-repeat transition-[background-size] duration-(--motion-slow) ease-out motion-reduce:transition-none',
               done ? 'bg-[length:100%_2px]' : 'bg-[length:0%_2px]',
             )}
           >
@@ -347,7 +354,7 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: Car
             className={cn(
               box,
               stack,
-              'touch-manipulation select-none pressable settle outline-none [-webkit-touch-callout:none]',
+              'touch-manipulation select-none pressable done-transition outline-none [-webkit-touch-callout:none]',
               'focus-visible:focus-ring',
               done ? 'active:pressed-accent' : 'hover:bg-muted active:pressed-muted',
             )}

@@ -2,14 +2,13 @@ import { X } from 'lucide-react'
 import { m } from 'motion/react'
 import { useId, useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { appear } from '@/components/motion'
+import { appear } from '@/components/transitions'
 import { Button } from '@/components/ui/button'
 import { SectionHeading } from '@/components/ui/section-heading'
-import { leavingDialog, useModal } from '@/components/ui/use-modal'
-import { cn } from '@/lib/utils'
+import { useModal } from '@/components/ui/use-modal'
 
 /** Rises from the thumb, and sinks back to leave. */
-const rise = appear({ y: 32 })
+const sheetMotion = appear({ y: 32 })
 
 /**
  * A bottom sheet: the native modal `<dialog>` docked to the bottom of the column, by the thumb, titled by what it acts
@@ -21,7 +20,11 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   const { t } = useTranslation()
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
-  const isPresent = useModal(ref)
+  const modal = useModal(
+    ref,
+    sheetMotion,
+    'mx-auto mt-auto mb-0 max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-t-xl border border-b-0 bg-card p-0 text-card-foreground shadow-lg backdrop:bg-black/50',
+  )
   return (
     <m.dialog
       ref={ref}
@@ -29,15 +32,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
       onCancel={(e) => (e.preventDefault(), onClose())}
       // A click on the backdrop lands on the dialog itself (it has no padding); one inside lands on its content.
       onClick={(e) => e.target === e.currentTarget && onClose()}
-      inert={!isPresent}
-      variants={rise}
-      initial="enter"
-      animate="center"
-      exit="exit"
-      className={cn(
-        'mx-auto mt-auto mb-0 max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-t-xl border border-b-0 bg-card p-0 text-card-foreground shadow-lg backdrop:bg-black/50',
-        !isPresent && leavingDialog,
-      )}
+      {...modal}
     >
       <div className="p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
       <div className="mb-3 flex items-start justify-between gap-2">

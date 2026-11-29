@@ -1,19 +1,19 @@
 import { liveQuery } from 'dexie'
 import { Settings } from 'lucide-react'
-import { AnimatePresence, m, useIsPresent } from 'motion/react'
-import { lazy, Suspense, useEffect, useState, type ReactNode, type Ref } from 'react'
+import { AnimatePresence } from 'motion/react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { createHashRouter, Link, RouterProvider, ScrollRestoration, useLocation, useOutlet, useRouteError } from 'react-router'
 import { SaveFailure } from '@/components/Failures'
 import { Notifications } from '@/components/Reminders'
-import { slide } from '@/components/motion'
+import { Step } from '@/components/motion'
 import { HeaderSlot, ScreenHeader } from '@/components/ScreenHeader'
 import { SwipeBack } from '@/components/SwipeBack'
+import { useDirection } from '@/components/transitions'
 import { buttonVariants } from '@/components/ui/button'
 import { ScreenSkeleton } from '@/components/ui/skeleton'
 import { db, readSettings, reconcileStoredDiagnoses, useSettings } from '@/db'
 import { nextCutoff } from '@/domain'
-import { navDirection, type NavDirection } from '@/lib/motion'
 import TodayScreen from '@/screens/Today'
 
 // Today ships in the main chunk; every other screen loads on first visit (the service worker precaches them all).
@@ -106,18 +106,6 @@ function Header({ onSlot }: { onSlot: (slot: HTMLElement | null) => void }) {
   )
 }
 
-/** Whether this navigation went deeper or back, from the history index of the entry left and the one arrived at. */
-function useNavDirection(): NavDirection {
-  const { key } = useLocation()
-  // Only on a location change: while the wizard's blocker reverts a "back", the index moves but the location doesn't.
-  const [nav, setNav] = useState(() => ({ key, idx: window.history.state?.idx as number | undefined, direction: 'push' as NavDirection }))
-  if (nav.key === key) return nav.direction
-  const idx: number | undefined = window.history.state?.idx
-  const next = { key, idx, direction: navDirection(nav.idx, idx) }
-  setNav(next)
-  return next.direction
-}
-
 /**
  * The router restores the scroll right away, but a screen still loading its data (Today shows its skeleton) can be too
  * short to reach it: follow the page as it grows until it gets there, the person takes over, or a second passes.
@@ -143,27 +131,15 @@ function useScrollCatchUp() {
   }, [key])
 }
 
-/**
- * One screen in the transition. While it leaves it's inert: nothing in it can be pressed again, and the link that was
- * pressed no longer holds the focus the new screen's heading should take. Swiping right takes it back.
- */
-function Screen({ direction, children, ref }: { direction: NavDirection; children: ReactNode; ref?: Ref<HTMLDivElement> }) {
-  const isPresent = useIsPresent()
-  return (
-    <m.div ref={ref} custom={direction} variants={slide} initial="enter" animate="center" exit="exit" inert={!isPresent}>
-      <SwipeBack>{children}</SwipeBack>
-    </m.div>
-  )
-}
-
 /** The frame every screen shares: header slot, skip link and the global notices. */
 function Layout() {
   const { t } = useTranslation()
   const [slot, setSlot] = useState<HTMLElement | null>(null)
   // The screen as matched now: a leaving screen keeps the one it was rendered with.
   const outlet = useOutlet()
-  const { pathname } = useLocation()
-  const direction = useNavDirection()
+  const { pathname, key } = useLocation()
+  // Deeper or back, from the history index; only on a location change (a blocker reverting "back" moves the index alone).
+  const direction = useDirection(window.history.state?.idx, key)
   useScrollCatchUp()
   return (
     <>
@@ -190,12 +166,14 @@ function Layout() {
             {/*
               A screen per pathname (a search-only change stays put), sliding by the direction of the navigation; the first
               load is already there. Each screen has its own Suspense, so one still loading shows its skeleton inside its
-              own transition and never holds the leaving one.
+              own transition and never holds the leaving one. Swiping right takes a screen back.
             */}
             <AnimatePresence mode="popLayout" initial={false} custom={direction}>
-              <Screen key={pathname} direction={direction}>
-                <Suspense fallback={<ScreenSkeleton />}>{outlet}</Suspense>
-              </Screen>
+              <Step key={pathname} direction={direction}>
+                <SwipeBack>
+                  <Suspense fallback={<ScreenSkeleton />}>{outlet}</Suspense>
+                </SwipeBack>
+              </Step>
             </AnimatePresence>
           </main>
         </div>

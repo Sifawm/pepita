@@ -1,6 +1,6 @@
 import { animate, m, useIsPresent, useMotionValue, useReducedMotion, useTransform, type MotionValue } from 'motion/react'
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
-import { motionTokens } from '@/components/motion'
+import { motionTokens } from '@/components/transitions'
 import { shouldCommitSwipe, swipeLock } from '@/lib/motion'
 
 type Back = () => void
@@ -66,7 +66,7 @@ export function SwipeBack({ children }: { children: ReactNode }) {
     if (!isPresent && x.get() > 0 && !reduced) void animate(x, window.innerWidth, { duration: motionTokens().fast, ease: motionTokens().easeOut })
   }, [isPresent, x, reduced])
 
-  const settle = async () => {
+  const returnToRest = async () => {
     const { fast, slow, easeOut } = motionTokens()
     if (!reduced) return void animate(x, 0, { type: 'spring', bounce: 0, duration: slow })
     await animate(opacity, 0, { duration: fast, ease: easeOut })
@@ -101,7 +101,7 @@ export function SwipeBack({ children }: { children: ReactNode }) {
     if (!d.locked) return
     if (e.type === 'pointerup' && shouldCommitSwipe({ offset: x.get(), velocity: x.getVelocity(), width: window.innerWidth })) back.current?.()
     // Back may not leave the screen; when it does, the exit takes over from here.
-    void settle()
+    void returnToRest()
   }
 
   return (

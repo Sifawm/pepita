@@ -178,7 +178,7 @@
  * press itself stays fast. Pairs with `pressable`: the durations follow its transition-property order (color,
  * background-color, border-color, scale). Instant with reduced motion.
  */
-@utility settle {
+@utility done-transition {
   &:not(:active) {
     transition-duration: var(--motion-fast), var(--motion-slow), var(--motion-slow), var(--motion-fast);
   }
@@ -190,7 +190,7 @@
 }
 
 /*
- * Folding sections open and close by height. Progressive enhancement: browsers without keyword size interpolation
+ * Folding sections open by height over the base step and close over the fast one. Progressive enhancement: browsers without keyword size interpolation
  * (or `::details-content`) snap open as before; reduced motion and paper never animate.
  */
 @supports (interpolate-size: allow-keywords) {
@@ -207,6 +207,9 @@
     }
     details[open]::details-content {
       height: auto;
+    }
+    details:not([open])::details-content {
+      transition-duration: var(--motion-fast);
     }
   }
 }
