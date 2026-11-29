@@ -61,7 +61,7 @@ export default function WeeklyReviewScreen() {
   const start = isDay(printing.start ?? null) ? printing.start! : week.start
   const end = isDay(printing.end ?? null) && printing.end! >= start ? printing.end! : start > week.end ? start : week.end
   const report = review({ ...data, start, end, now, settings })
-  const goTo = (day: string) => setParams({ week: day }, { replace: true })
+  const goTo = (day: string) => setParams({ week: day }, { replace: true, preventScrollReset: true })
 
   return (
     <>

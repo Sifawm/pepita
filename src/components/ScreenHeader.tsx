@@ -1,4 +1,5 @@
 import { ChevronLeft } from 'lucide-react'
+import { m, useIsPresent } from 'motion/react'
 import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
@@ -53,6 +54,7 @@ export function StepProgress({ n, total }: { n: number; total: number }) {
  * Puts the screen's title and its "back" in the header. `onBack` (a screen's own steps) wins over the route's. Without a slot, renders nothing.
  * It's also where a screen arrives: it names the page and, after navigating inside the app, takes the focus the pressed link
  * dropped with it, so a screen reader announces the new screen. `action`: an icon button right after the title (e.g. edit).
+ * A leaving screen gives the slot up at once, so there's only ever one h1; the arriving title fades in.
  */
 export function ScreenHeader({ title, id, onBack, action }: { title: string; id?: string; onBack?: () => void; action?: ReactNode }) {
   const { t } = useTranslation()
@@ -61,18 +63,21 @@ export function ScreenHeader({ title, id, onBack, action }: { title: string; id?
   const navigate = useNavigate()
   const heading = useRef<HTMLHeadingElement>(null)
   const { key } = useLocation()
+  const isPresent = useIsPresent()
   useEffect(() => {
     document.title = `${title} · Pepita`
   }, [title])
   useEffect(() => {
     // Not on the first load ("default"): focus starts at the top, where the skip link is. Only focus that fell to the page
     // moves: a screen that places it itself (the wizard's first field, a step's title) or a control still on screen
-    // (a filter chip that changed the URL) keeps it.
-    if (key !== 'default' && (!document.activeElement || document.activeElement === document.body)) heading.current?.focus()
+    // (a filter chip that changed the URL) keeps it. A pressed link still in the leaving screen (inert) counts as dropped.
+    const active = document.activeElement
+    if (key !== 'default' && (!active || active === document.body || active.closest('[inert]'))) heading.current?.focus()
   }, [key])
-  if (!slot) return null
+  if (!slot || !isPresent) return null
   return createPortal(
-    <>
+    // The first load is already there, title included.
+    <m.div initial={key === 'default' ? false : { opacity: 0 }} animate={{ opacity: 1 }} className="flex min-w-0 items-center gap-1">
       {onBack ? (
         <Button type="button" variant="ghost" size="icon" aria-label={t('wizard.back')} onClick={onBack} className={backClass}>
           <ChevronLeft aria-hidden className="size-6" />
@@ -99,7 +104,7 @@ export function ScreenHeader({ title, id, onBack, action }: { title: string; id?
         {title}
       </h1>
       {action}
-    </>,
+    </m.div>,
     slot,
   )
 }

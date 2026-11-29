@@ -239,6 +239,14 @@ Exits are shorter than entrances: an exit takes a step down the scale from its e
 ### Press
 Everything pressable answers the finger on `:active`: buttons and links styled as buttons (through the shared variants), the habit card, filter chips and calendar days shrink to 97% (`pressable`, fast, ease out) and take a pressed fill, their own color with 15% ink (`active:pressed-<color>`: deeper in light, lifted in dark). With reduced motion only the color answers. Text links underline while pressed, as on hover. Hover stays for desktop.
 
+### Navigation
+One horizontal model for every screen that isn't a root (Today and onboarding are roots): going deeper (habit detail, identity, settings, review, archived, new habit, diagnosis) slides the new screen in from the right while the old one leaves to the left; going back, by the header chevron or the system/browser back, sends the current screen away to the right while the previous one comes in from the left. Both move at once (the leaving screen is lifted out of the flow). The travel is a hint, 28px plus a fade, not a full-width slide: entrance base, exit fast, both ease out. Direction comes from the router's history position (forward = deeper, earlier = back; a replace counts as deeper). Only a change of screen moves: a filter or week in the address doesn't. The first load is already there.
+- **Header:** the leaving screen gives up the header at once, so there is only ever one page heading; the new title fades in (base). After in-app navigation the focus lands on the new heading.
+- **Scroll:** a new screen starts at the top; back restores where the person was, waiting for a screen still loading its data to grow tall enough.
+- **Loading:** a screen whose code is still loading shows its skeleton inside the same transition.
+- **Held back:** when the wizard's unsaved changes hold a navigation, nothing moves until the person chooses.
+- **Reduced motion:** opacity only, no travel.
+
 ### Folding
 Every `details` opens and closes by height (base, ease in-out) through one global rule on `::details-content` with keyword size interpolation. Browsers without it snap open as before; reduced motion and print never animate.
 

@@ -285,6 +285,11 @@
         "purpose": "Every pressable (buttons, links styled as buttons, habit card, chips, calendar days) answers the finger; with reduced motion only the color changes."
       },
       {
+        "name": "screen-push-pop",
+        "value": "x 28px + opacity; enter 220ms, exit 100ms, ease-out; both screens at once (motion, AnimatePresence popLayout)",
+        "purpose": "Deeper slides in from the right, back slides out to the right; direction from the router's history index; opacity only with reduced motion; none on first load."
+      },
+      {
         "name": "details-fold",
         "value": "height 220ms ease-in-out on ::details-content (interpolate-size)",
         "purpose": "Every folding section opens and closes by height; snaps as before without support; none with reduced motion or in print."

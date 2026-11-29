@@ -141,6 +141,7 @@ Fonts: Nunito Variable (display, headline, title, body, label, caption, vote-num
 Spacing: xs 4px, sm 8px, md 12px, lg 16px, xl 24px, 2xl 32px
 Radius: sm 8px, md 10px, lg 12px, xl 16px, full 9999px
 Motion: fast 100ms (press), base 220ms (enter), slow 340ms (progress, emphasis); ease-out cubic-bezier(0.22, 1, 0.36, 1), ease-in-out cubic-bezier(0.65, 0, 0.35, 1); exits a step shorter
+Navigation: deeper slides in from the right, back slides out to the right (28px + fade, both screens at once; opacity only with reduced motion); one h1 at a time; new screens start at the top, back restores the scroll
 North Star: "The Quiet Conscience"
 Rules:
 - The One Voice Rule. Cricket Green is the only accent.
