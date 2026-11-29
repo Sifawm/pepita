@@ -165,5 +165,6 @@ Do:
 - Do keep Cricket Green for done, recovery, the primary action and focus (The One Voice Rule).
 - Do use theme tokens for every color so light, dark and print stay correct; charts take `currentColor` from Cricket Green.
 - Do keep motion to acknowledgement and spatial orientation, nothing decorative (no bounce, parallax or flourish), at most 700ms, from the motion tokens, and wrapped for reduced motion (`motion-safe` / `motion-reduce`).
+- Do vibrate only for a vote, through `haptic()`: minimum 10ms, full 20ms, milestone 15/60/15; never on navigation, buttons or undo.
 - Do write all copy in sentence case, short, in Pepita's voice.
 Full: .impeccable/design-full.md (read a section when you need its detail)

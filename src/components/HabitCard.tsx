@@ -14,6 +14,7 @@ import { Sheet, SheetGroup } from '@/components/ui/sheet'
 import { cardVariants } from '@/components/ui/card'
 import { withId, db } from '@/db'
 import { annotate, relapse, addValue, logicalDay, periodUnit, tap, type Settings, type Log, type TodayCard } from '@/domain'
+import { haptic } from '@/lib/haptics'
 import { cn, formatDay, identityName, quantitativeProgress, phraseText } from '@/lib/utils'
 
 /** Calibration: how long to hold for the full version. Tune it with real use. */
@@ -126,7 +127,10 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: Car
       return own.find((l) => l.id === action.logId)
     })
     if (removedLog) notifyUndo(removedLog)
-    else celebrate()
+    else {
+      haptic(version)
+      celebrate()
+    }
   }
   const undo = async () => {
     open()

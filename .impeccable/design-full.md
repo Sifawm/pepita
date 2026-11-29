@@ -242,6 +242,9 @@ Everything pressable answers the finger on `:active`: buttons and links styled a
 ### Folding
 Every `details` opens and closes by height (base, ease in-out) through one global rule on `::details-content` with keyword size interpolation. Browsers without it snap open as before; reduced motion and print never animate.
 
+### Haptics
+On Android the phone answers a vote, and only a vote, through one helper (`haptic(kind)` in `lib/haptics`): logging the minimum version 10ms, the full version 20ms, a milestone showing 15/60/15. Never on navigation, ordinary buttons, undo or the swipe back, so a vibration always means a vote. Where the vibration API is missing (iOS, most desktops) it does nothing and everything else behaves the same. No setting: it is short enough not to need one.
+
 ## Components
 
 ### Buttons
