@@ -208,8 +208,8 @@ export default function TodayScreen() {
                     aria-pressed={selected}
                     onClick={() => setParams(i ? { identity: i.id } : {}, { replace: true })}
                     className={cn(
-                      'inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 py-2 text-left text-sm font-semibold outline-none focus-visible:focus-ring',
-                      selected ? 'selected text-foreground' : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground',
+                      'inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 py-2 text-left text-sm font-semibold pressable outline-none focus-visible:focus-ring',
+                      selected ? 'selected text-foreground active:pressed-accent' : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground active:pressed-secondary active:text-foreground',
                     )}
                   >
                     {selected && <Check aria-hidden className="size-4 shrink-0" />}

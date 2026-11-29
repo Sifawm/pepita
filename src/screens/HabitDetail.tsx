@@ -287,7 +287,7 @@ function Calendar({ habit, logs, settings }: { habit: Habit; logs: Log[]; settin
               aria-pressed={d.day === day?.day}
               onClick={() => setSelected(d.day)}
               className={cn(
-                'relative flex min-h-11 flex-col items-center justify-center rounded-md border-2 font-semibold outline-none',
+                'relative flex min-h-11 flex-col items-center justify-center rounded-md border-2 font-semibold pressable outline-none',
                 'focus-visible:focus-ring',
                 // The selected day trades its status look for the selection: the panel below names its status, the check stays.
                 d.day === day?.day ? 'selected-day' : d.status && STYLE[d.status],

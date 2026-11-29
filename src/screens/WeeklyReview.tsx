@@ -26,7 +26,7 @@ const stepFor = (field: MethodField, habit: Habit) => (field === 'minimumVersion
 const isDay = (s: string | null): s is string => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s))
 
 const linkClass =
-  'inline-flex min-h-11 items-center rounded-md font-semibold text-primary underline-offset-4 outline-none hover:underline focus-visible:focus-ring'
+  'inline-flex min-h-11 items-center rounded-md font-semibold text-primary underline-offset-4 outline-none hover:underline active:underline focus-visible:focus-ring'
 
 /**
  * Weekly review: the week (Monday to Sunday) in the URL (`?week=`), its free-form note and a

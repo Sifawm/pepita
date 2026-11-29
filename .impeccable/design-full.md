@@ -236,6 +236,9 @@ Five theme-level values in `index.css`, read by CSS and by the JS motion config 
 
 Exits are shorter than entrances: an exit takes a step down the scale from its entrance.
 
+### Press
+Everything pressable answers the finger on `:active`: buttons and links styled as buttons (through the shared variants), the habit card, filter chips and calendar days shrink to 97% (`pressable`, fast, ease out) and take a pressed fill, their own color with 15% ink (`active:pressed-<color>`: deeper in light, lifted in dark). With reduced motion only the color answers. Text links underline while pressed, as on hover. Hover stays for desktop.
+
 ### Folding
 Every `details` opens and closes by height (base, ease in-out) through one global rule on `::details-content` with keyword size interpolation. Browsers without it snap open as before; reduced motion and print never animate.
 
@@ -246,7 +249,7 @@ Tactile and calm: big enough to hit without looking, quiet at rest.
 - **Shape:** gently rounded (10px), minimum 44px tall, 16px horizontal padding, 8px icon gap, 20px icons.
 - **Icon sizes:** 16px inline with text, 20px inside controls, 24px for navigation (back, settings, Today's shortcuts) and celebrations. Nothing under 16px except a decorative mark whose element already says it in words (the check inside a calendar day).
 - **Primary:** Cricket Green fill with On Fill semibold text. One per view: the next step.
-- **Hover / Focus:** hover drops the fill to 90% opacity; focus shows a 3px Cricket Green outline 2px away from the control. Disabled is 50% opacity.
+- **Hover / Press / Focus:** hover drops the fill to 90% opacity; pressing shrinks the button to 97% with a pressed fill (see Motion); focus shows a 3px Cricket Green outline 2px away from the control. Disabled is 50% opacity.
 - **Secondary:** Sage Wash fill, Ink Pine text; hover at 80%. Used for alternatives and Today's "New habit".
 - **Ghost:** transparent, Moss Glow on hover. Icon buttons (back, settings, card actions) are ghost at 44×44 through the `icon` size, never by hand; card actions add a hairline border.
 - **Destructive:** Ember Red fill with On Fill text, the `destructive` variant. Only to confirm destroying data (deleting a habit); never for a failure. The button that leads to that confirmation (delete, restore a backup) is `destructive-ghost`: Ember Red text and 1px outline, no fill.

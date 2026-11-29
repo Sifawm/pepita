@@ -332,9 +332,9 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: Car
             className={cn(
               box,
               stack,
-              'touch-manipulation select-none transition-colors outline-none [-webkit-touch-callout:none]',
+              'touch-manipulation select-none pressable outline-none [-webkit-touch-callout:none]',
               'focus-visible:focus-ring',
-              !done && 'hover:bg-muted',
+              done ? 'active:pressed-accent' : 'hover:bg-muted active:pressed-muted',
             )}
           >
             {content}

@@ -144,6 +144,29 @@
 }
 
 /*
+ * Press feedback for every pressable (buttons, the habit card, chips): it shrinks a touch while held. Pair it with
+ * `active:pressed-<color>`. With reduced motion only the color answers.
+ */
+@utility pressable {
+  transition-property: color, background-color, border-color, scale;
+  transition-duration: var(--motion-fast);
+  transition-timing-function: var(--motion-ease-out);
+  &:active {
+    scale: 0.97;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:active {
+      scale: none;
+    }
+  }
+}
+
+/* The pressed fill: the element's own color with a step of ink (deeper in light, lifted in dark). */
+@utility pressed-* {
+  background-color: color-mix(in srgb, --value(--color-*), var(--foreground) 15%);
+}
+
+/*
  * Folding sections open and close by height. Progressive enhancement: browsers without keyword size interpolation
  * (or `::details-content`) snap open as before; reduced motion and paper never animate.
  */

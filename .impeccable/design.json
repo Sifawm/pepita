@@ -280,6 +280,11 @@
         "purpose": "Size changes in place, like folding; Tailwind's `ease-in-out` (`--motion-ease-in-out`)."
       },
       {
+        "name": "press",
+        "value": "scale 0.97 + pressed fill (own color with 15% ink), 100ms ease-out on :active",
+        "purpose": "Every pressable (buttons, links styled as buttons, habit card, chips, calendar days) answers the finger; with reduced motion only the color changes."
+      },
+      {
         "name": "details-fold",
         "value": "height 220ms ease-in-out on ::details-content (interpolate-size)",
         "purpose": "Every folding section opens and closes by height; snaps as before without support; none with reduced motion or in print."
