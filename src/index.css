@@ -25,6 +25,15 @@
   --border: #ddd6cb;
   --input: #8a8277;
   --ring: #2f6b4f;
+  /*
+   * Motion: acknowledgement and spatial orientation only, never decoration, nothing over 700ms. Every duration and
+   * curve comes from here (CSS and the JS motion config alike). Exits take a step down the scale from their entrance.
+   */
+  --motion-fast: 100ms; /* press */
+  --motion-base: 220ms; /* enter: screens, steps, overlays, folding */
+  --motion-slow: 340ms; /* progress and emphasis */
+  --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -89,6 +98,9 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  /* Tailwind's `ease-out` and `ease-in-out` are the motion curves. */
+  --ease-out: var(--motion-ease-out);
+  --ease-in-out: var(--motion-ease-in-out);
 }
 
 /*
@@ -129,6 +141,28 @@
   box-shadow:
     inset 0 0 0 2px var(--card),
     inset 0 0 0 4px var(--primary);
+}
+
+/*
+ * Folding sections open and close by height. Progressive enhancement: browsers without keyword size interpolation
+ * (or `::details-content`) snap open as before; reduced motion and paper never animate.
+ */
+@supports (interpolate-size: allow-keywords) {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    details {
+      interpolate-size: allow-keywords;
+    }
+    details::details-content {
+      height: 0;
+      overflow: clip;
+      transition:
+        height var(--motion-base) var(--motion-ease-in-out),
+        content-visibility var(--motion-base) allow-discrete;
+    }
+    details[open]::details-content {
+      height: auto;
+    }
+  }
 }
 
 @layer base {

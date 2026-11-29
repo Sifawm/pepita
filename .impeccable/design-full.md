@@ -140,7 +140,7 @@ components:
 
 Pepita's interface steps back so its voice can speak. Each screen is a single narrow column on warm paper, with one clear action at a time and Pepita's short, kind sentences doing the persuading. Nothing decorates; the green appears where something is done, needs attention, or is the next step. The feeling is a calm friend at your ear, not a dashboard demanding you look at it.
 
-Density is low and touch-first: the app lives in a phone, opened for a few seconds several times a day. Targets are large, the type is rounded and friendly (Nunito), and surfaces are flat. Motion exists only to acknowledge an action (a stroke drawing through a finished habit, a "+1 vote" rising from the bottom) and always yields to `prefers-reduced-motion`.
+Density is low and touch-first: the app lives in a phone, opened for a few seconds several times a day. Targets are large, the type is rounded and friendly (Nunito), and surfaces are flat. Motion exists only to acknowledge an action (a press, a stroke drawing through a finished habit, a "+1 vote" rising from the bottom) or to orient in space (a screen arriving from the right, a section unfolding); it is never decorative and always yields to `prefers-reduced-motion`.
 
 The current palette and type are a provisional adjusted shadcn/ui theme; a dedicated identity (logo, palette) is planned in Penpot. Until then, this file is the authority.
 
@@ -222,6 +222,23 @@ Flat by default. Depth comes from tone (cream page, white card) and 1px Linen Li
 
 Gently rounded throughout, on a 12px base radius. Controls (buttons, inputs, selects, calendar days) use 10px (`md`); cards, menus and inline forms use 12px (`lg`); the milestone card and the top of a bottom sheet use 16px (`xl`); small cells and swatches (heatmap, legends) use 8px (`sm`); chips, bars and check circles are full. Never a bare `rounded`. Borders are 1px hairlines; state can thicken them to 2px (recovery, done circle, milestone) or dash them (relapsed day). No clipping, no custom silhouettes.
 
+## Motion
+
+Motion answers a touch or says where something went: acknowledgement (a press, a vote, a check-in) and spatial orientation (a screen arriving, a section unfolding). Nothing decorative: no bounces, parallax or flourishes. Nothing lasts over 700ms, and every animation is wrapped for reduced motion, where a movement becomes a short fade or a plain change of color.
+
+### Tokens
+Five theme-level values in `index.css`, read by CSS and by the JS motion config alike. Never a duration or curve by hand.
+- **Fast** (`--motion-fast`, 100ms): press feedback.
+- **Base** (`--motion-base`, 220ms): entrances (screens, steps, overlays) and folding sections.
+- **Slow** (`--motion-slow`, 340ms): progress and emphasis (the progress bar, a done card settling).
+- **Ease out** (`--motion-ease-out`, `cubic-bezier(0.22, 1, 0.36, 1)`; Tailwind's `ease-out`): anything arriving or answering.
+- **Ease in-out** (`--motion-ease-in-out`, `cubic-bezier(0.65, 0, 0.35, 1)`; Tailwind's `ease-in-out`): anything that changes size in place (folding).
+
+Exits are shorter than entrances: an exit takes a step down the scale from its entrance.
+
+### Folding
+Every `details` opens and closes by height (base, ease in-out) through one global rule on `::details-content` with keyword size interpolation. Browsers without it snap open as before; reduced motion and print never animate.
+
 ## Components
 
 ### Buttons
@@ -288,7 +305,7 @@ The whole card is the button: **tap logs the minimum version, long press (500ms)
 - **Do** pair every state color with a second signal: border weight, dashed border, an icon or a sentence.
 - **Do** keep Cricket Green for done, recovery, the primary action and focus (The One Voice Rule).
 - **Do** use theme tokens for every color so light, dark and print stay correct; charts take `currentColor` from Cricket Green.
-- **Do** wrap motion in `motion-safe` / `motion-reduce` and keep it to acknowledgement (≤700ms).
+- **Do** keep motion to acknowledgement and spatial orientation, nothing decorative (no bounce, parallax or flourish), at most 700ms, from the motion tokens, and wrapped for reduced motion (`motion-safe` / `motion-reduce`).
 - **Do** write all copy in sentence case, short, in Pepita's voice.
 
 ### Don't:

@@ -255,6 +255,36 @@
     ],
     "motion": [
       {
+        "name": "motion-fast",
+        "value": "100ms",
+        "purpose": "Press feedback (`--motion-fast`)."
+      },
+      {
+        "name": "motion-base",
+        "value": "220ms",
+        "purpose": "Entrances (screens, steps, overlays) and folding sections (`--motion-base`)."
+      },
+      {
+        "name": "motion-slow",
+        "value": "340ms",
+        "purpose": "Progress and emphasis (`--motion-slow`)."
+      },
+      {
+        "name": "motion-ease-out",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Arriving and answering; Tailwind's `ease-out` (`--motion-ease-out`)."
+      },
+      {
+        "name": "motion-ease-in-out",
+        "value": "cubic-bezier(0.65, 0, 0.35, 1)",
+        "purpose": "Size changes in place, like folding; Tailwind's `ease-in-out` (`--motion-ease-in-out`)."
+      },
+      {
+        "name": "details-fold",
+        "value": "height 220ms ease-in-out on ::details-content (interpolate-size)",
+        "purpose": "Every folding section opens and closes by height; snaps as before without support; none with reduced motion or in print."
+      },
+      {
         "name": "strike-through",
         "value": "background-size 300ms ease-out",
         "purpose": "Stroke drawn through a done habit name; none with reduced motion."
@@ -383,7 +413,7 @@
   ],
   "narrative": {
     "northStar": "The Quiet Conscience",
-    "overview": "Pepita's interface steps back so its voice can speak. Each screen is a single narrow column on warm paper, with one clear action at a time and Pepita's short, kind sentences doing the persuading. Nothing decorates; the green appears where something is done, needs attention, or is the next step. The feeling is a calm friend at your ear, not a dashboard demanding you look at it.\n\nDensity is low and touch-first: the app lives in a phone, opened for a few seconds several times a day. Targets are large, the type is rounded and friendly (Nunito), and surfaces are flat. Motion exists only to acknowledge an action (a stroke drawing through a finished habit, a \"+1 vote\" rising from the bottom) and always yields to `prefers-reduced-motion`.\n\nThe current palette and type are a provisional adjusted shadcn/ui theme; a dedicated identity (logo, palette) is planned in Penpot. Until then, this file is the authority.",
+    "overview": "Pepita's interface steps back so its voice can speak. Each screen is a single narrow column on warm paper, with one clear action at a time and Pepita's short, kind sentences doing the persuading. Nothing decorates; the green appears where something is done, needs attention, or is the next step. The feeling is a calm friend at your ear, not a dashboard demanding you look at it.\n\nDensity is low and touch-first: the app lives in a phone, opened for a few seconds several times a day. Targets are large, the type is rounded and friendly (Nunito), and surfaces are flat. Motion exists only to acknowledge an action (a press, a stroke drawing through a finished habit, a \"+1 vote\" rising from the bottom) or to orient in space (a screen arriving from the right, a section unfolding); it is never decorative and always yields to `prefers-reduced-motion`.\n\nThe current palette and type are a provisional adjusted shadcn/ui theme; a dedicated identity (logo, palette) is planned in Penpot. Until then, this file is the authority.",
     "keyCharacteristics": [
       "One centered column (448px max) on cream paper, 16px side gutters.",
       "A single accent, Cricket Green, reserved for done, recovery, primary action and focus.",
@@ -424,7 +454,7 @@
       "Do pair every state color with a second signal: border weight, dashed border, an icon or a sentence.",
       "Do keep Cricket Green for done, recovery, the primary action and focus (The One Voice Rule).",
       "Do use theme tokens for every color so light, dark and print stay correct; charts take `currentColor` from Cricket Green.",
-      "Do wrap motion in `motion-safe` / `motion-reduce` and keep it to acknowledgement (≤700ms).",
+      "Do keep motion to acknowledgement and spatial orientation, nothing decorative (no bounce, parallax or flourish), at most 700ms, from the motion tokens, and wrapped for reduced motion (`motion-safe` / `motion-reduce`).",
       "Do write all copy in sentence case, short, in Pepita's voice."
     ],
     "donts": [
