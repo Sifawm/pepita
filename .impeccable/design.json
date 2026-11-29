@@ -290,6 +290,16 @@
         "purpose": "Every folding section opens and closes by height; snaps as before without support; none with reduced motion or in print."
       },
       {
+        "name": "check-pop",
+        "value": "scale 0.5 to 1, 220ms ease-out (`animate-check-pop`)",
+        "purpose": "The check arriving in a habit's circle when a vote is cast on screen (not on cards already done when Today opens); none with reduced motion."
+      },
+      {
+        "name": "done-settle",
+        "value": "background-color + border-color 340ms ease-out (`settle`, the press stays 100ms)",
+        "purpose": "A habit card easing into its done fill and edge, and back on undo; instant with reduced motion."
+      },
+      {
         "name": "strike-through",
         "value": "background-size 300ms ease-out",
         "purpose": "Stroke drawn through a done habit name; none with reduced motion."

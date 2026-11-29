@@ -101,6 +101,13 @@
   /* Tailwind's `ease-out` and `ease-in-out` are the motion curves. */
   --ease-out: var(--motion-ease-out);
   --ease-in-out: var(--motion-ease-in-out);
+  /* A habit's check arriving when it is completed (`motion-safe:animate-check-pop`). */
+  --animate-check-pop: check-pop var(--motion-base) var(--motion-ease-out);
+  @keyframes check-pop {
+    from {
+      scale: 0.5;
+    }
+  }
 }
 
 /*
@@ -164,6 +171,22 @@
 /* The pressed fill: the element's own color with a step of ink (deeper in light, lifted in dark). */
 @utility pressed-* {
   background-color: color-mix(in srgb, --value(--color-*), var(--foreground) 15%);
+}
+
+/*
+ * A habit card easing into its done fill and edge (and back on undo) over the slow step instead of snapping, while the
+ * press itself stays fast. Pairs with `pressable`: the durations follow its transition-property order (color,
+ * background-color, border-color, scale). Instant with reduced motion.
+ */
+@utility settle {
+  &:not(:active) {
+    transition-duration: var(--motion-fast), var(--motion-slow), var(--motion-slow), var(--motion-fast);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:not(:active) {
+      transition-duration: var(--motion-fast), 0s, 0s, var(--motion-fast);
+    }
+  }
 }
 
 /*

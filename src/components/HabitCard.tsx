@@ -70,6 +70,8 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: Car
       : null
   const menuButton = useRef<HTMLButtonElement>(null)
   const [notice, setNotice] = useState('')
+  // The check pops only for a vote cast here: done cards already on screen when Today opens just sit.
+  const [logged, setLogged] = useState(false)
   const status = done
     ? q
       ? t(period.status === 'done_full' ? 'quantitative.status.full' : 'quantitative.status.minimum')
@@ -92,6 +94,7 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: Car
 
   const onAdd = async (value: number) => {
     open()
+    setLogged(true)
     const { log, vote } = addValue({ habit, logs, value, now: new Date(), settings })
     await db.logs.add(withId<Log>(log))
     if (vote) celebrate()
@@ -112,6 +115,7 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: Car
     open()
     // The instant of the tap, not the last time the screen was painted.
     const now = new Date()
+    setLogged(true)
     // Decided on the stored logs, in the transaction that writes: a quick second tap sees the first one's log
     // before the screen repaints, instead of logging the day twice.
     const removedLog = await db.transaction('rw', db.logs, async () => {
@@ -169,7 +173,7 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: Car
           )}
         >
           {done ? (
-            <Check className="size-6" />
+            <Check className={cn('size-6', logged && 'motion-safe:animate-check-pop')} />
           ) : q ? (
             // A number inside the ring reads as a gauge, not as a circle to tap.
             <span className="text-xs font-bold text-muted-foreground tabular-nums">
@@ -332,7 +336,7 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: Car
             className={cn(
               box,
               stack,
-              'touch-manipulation select-none pressable outline-none [-webkit-touch-callout:none]',
+              'touch-manipulation select-none pressable settle outline-none [-webkit-touch-callout:none]',
               'focus-visible:focus-ring',
               done ? 'active:pressed-accent' : 'hover:bg-muted active:pressed-muted',
             )}
