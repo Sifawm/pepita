@@ -1,6 +1,6 @@
 import type { Variants } from 'motion/react'
 import { useState } from 'react'
-import { navDirection, type NavDirection } from '@/lib/motion'
+import { cssSeconds, navDirection, type NavDirection } from '@/lib/motion'
 
 type Curve = [number, number, number, number]
 
@@ -13,8 +13,7 @@ let tokens: { fast: number; base: number; slow: number; easeOut: Curve; easeInOu
 export function motionTokens() {
   if (tokens) return tokens
   const style = getComputedStyle(document.documentElement)
-  // Durations are written in ms.
-  const seconds = (name: string) => parseFloat(style.getPropertyValue(`--motion-${name}`)) / 1000
+  const seconds = (name: string) => cssSeconds(style.getPropertyValue(`--motion-${name}`))
   const curve = (name: string) => (style.getPropertyValue(`--motion-${name}`).match(/-?[\d.]+/g) ?? []).map(Number) as Curve
   return (tokens = { fast: seconds('fast'), base: seconds('base'), slow: seconds('slow'), easeOut: curve('ease-out'), easeInOut: curve('ease-in-out') })
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { navDirection, shouldCommitSwipe, swipeLock, withLeaving } from './motion'
+import { cssSeconds, navDirection, shouldCommitSwipe, swipeLock, withLeaving } from './motion'
 
 describe('navigation direction', () => {
   it('a later history entry is a push', () => {
@@ -102,5 +102,16 @@ describe('a list with the item that just left put back', () => {
     const items = [a, c]
     expect(withLeaving(items, [a, c], id, '')).toBe(items)
     expect(withLeaving(items, [a, c], id, 'b')).toBe(items)
+  })
+})
+
+describe('a CSS time in seconds', () => {
+  it('reads milliseconds, as written in the source', () => {
+    expect(cssSeconds('220ms')).toBe(0.22)
+  })
+
+  it('reads seconds, as the minifier rewrites them', () => {
+    expect(cssSeconds('.22s')).toBe(0.22)
+    expect(cssSeconds(' 0.1s')).toBe(0.1)
   })
 })

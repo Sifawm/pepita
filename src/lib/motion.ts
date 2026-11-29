@@ -11,6 +11,15 @@ export function navDirection(previous: number | undefined, current: number | und
   return previous !== undefined && current !== undefined && current < previous ? 'pop' : 'push'
 }
 
+/**
+ * A CSS time (`220ms` or `.22s`) in seconds. The source writes milliseconds, but the build's minifier rewrites them in
+ * seconds, so both units have to read right.
+ */
+export function cssSeconds(value: string): number {
+  const n = parseFloat(value)
+  return value.trim().endsWith('ms') ? n / 1000 : n
+}
+
 /** How far a swipe back has to travel, as a share of the screen's width, to go back when released slowly. */
 export const SWIPE_COMMIT_DISTANCE = 0.35
 
