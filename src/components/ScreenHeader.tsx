@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useRef, type ReactNode } from 're
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Link, matchPath, useLocation, useNavigate } from 'react-router'
+import { useSwipeBack } from '@/components/SwipeBack'
 import { Button, buttonVariants } from '@/components/ui/button'
 
 /** The header's slot: every screen puts its title (its h1) and "back" there. */
@@ -64,6 +65,11 @@ export function ScreenHeader({ title, id, onBack, action }: { title: string; id?
   const heading = useRef<HTMLHeadingElement>(null)
   const { key } = useLocation()
   const isPresent = useIsPresent()
+  // What "back" does, for the control and the swipe alike: the screen's own steps, else back through the history when
+  // the app is behind (identity → habit → back is the identity; the review keeps its week), else the route's parent.
+  const goBack = () => void (canGoBack() ? navigate(-1) : routeBack && navigate(routeBack.to))
+  const back = onBack ?? (routeBack ? goBack : undefined)
+  const swipeX = useSwipeBack(isPresent ? back : undefined)
   useEffect(() => {
     document.title = `${title} · Pepita`
   }, [title])
@@ -77,22 +83,21 @@ export function ScreenHeader({ title, id, onBack, action }: { title: string; id?
   if (!slot || !isPresent) return null
   return createPortal(
     // The first load is already there, title included.
-    <m.div initial={key === 'default' ? false : { opacity: 0 }} animate={{ opacity: 1 }} className="flex min-w-0 items-center gap-1">
+    // It follows the finger along with its screen during a swipe back.
+    <m.div initial={key === 'default' ? false : { opacity: 0 }} animate={{ opacity: 1 }} style={{ x: swipeX }} className="flex min-w-0 items-center gap-1">
       {onBack ? (
         <Button type="button" variant="ghost" size="icon" aria-label={t('wizard.back')} onClick={onBack} className={backClass}>
           <ChevronLeft aria-hidden className="size-6" />
         </Button>
       ) : (
         routeBack && (
-          // Back through the history when the app is behind (identity → habit → back is the identity; the review keeps its
-          // week): it can be any screen, so it's just "Back". The link stays for the case with nothing behind.
+          // Back through the history can be any screen, so it's just "Back". The link names the parent it falls back to.
           <Link
             to={routeBack.to}
             aria-label={canGoBack() ? t('wizard.back') : routeBack.label}
             onClick={(e) => {
-              if (!canGoBack()) return
               e.preventDefault()
-              void navigate(-1)
+              goBack()
             }}
             className={buttonVariants({ variant: 'ghost', size: 'icon', className: backClass })}
           >

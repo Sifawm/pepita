@@ -8,6 +8,7 @@ import { SaveFailure } from '@/components/Failures'
 import { Notifications } from '@/components/Reminders'
 import { slide } from '@/components/motion'
 import { HeaderSlot, ScreenHeader } from '@/components/ScreenHeader'
+import { SwipeBack } from '@/components/SwipeBack'
 import { buttonVariants } from '@/components/ui/button'
 import { ScreenSkeleton } from '@/components/ui/skeleton'
 import { db, readSettings, reconcileStoredDiagnoses, useSettings } from '@/db'
@@ -144,13 +145,13 @@ function useScrollCatchUp() {
 
 /**
  * One screen in the transition. While it leaves it's inert: nothing in it can be pressed again, and the link that was
- * pressed no longer holds the focus the new screen's heading should take.
+ * pressed no longer holds the focus the new screen's heading should take. Swiping right takes it back.
  */
 function Screen({ direction, children, ref }: { direction: NavDirection; children: ReactNode; ref?: Ref<HTMLDivElement> }) {
   const isPresent = useIsPresent()
   return (
     <m.div ref={ref} custom={direction} variants={slide} initial="enter" animate="center" exit="exit" inert={!isPresent}>
-      {children}
+      <SwipeBack>{children}</SwipeBack>
     </m.div>
   )
 }

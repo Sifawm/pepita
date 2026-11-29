@@ -10,3 +10,34 @@ export type NavDirection = 'push' | 'pop'
 export function navDirection(previous: number | undefined, current: number | undefined): NavDirection {
   return previous !== undefined && current !== undefined && current < previous ? 'pop' : 'push'
 }
+
+/** How far a swipe back has to travel, as a share of the screen's width, to go back when released slowly. */
+export const SWIPE_COMMIT_DISTANCE = 0.35
+
+/** How fast (px/s, rightward) a swipe back has to be released to go back, however short it was: a flick. */
+export const SWIPE_COMMIT_VELOCITY = 500
+
+/**
+ * Whether a released swipe back goes back, from how far the screen travelled (px, rightward), how fast it was let go
+ * (px/s, rightward) and the screen's width: past the distance, or a flick. A screen that didn't move right stays, and so
+ * does one flicked back to the left (a change of mind), however far it went.
+ */
+export function shouldCommitSwipe({ offset, velocity, width }: { offset: number; velocity: number; width: number }): boolean {
+  if (offset <= 0 || velocity < -SWIPE_COMMIT_VELOCITY) return false
+  return offset > width * SWIPE_COMMIT_DISTANCE || velocity > SWIPE_COMMIT_VELOCITY
+}
+
+/** How far (px) a finger has to move before a swipe back decides whether it's one. */
+export const SWIPE_LOCK_DISTANCE = 10
+
+/** How many times the horizontal movement has to outweigh the vertical for a swipe back to take over. */
+export const SWIPE_LOCK_RATIO = 1.5
+
+/**
+ * Whether a touch that moved by (dx, dy) px is a swipe back: undefined until it has moved enough to tell, then
+ * `swipe` when rightward clearly dominates, else `ignore` for the rest of the touch (a scroll stays a scroll).
+ */
+export function swipeLock(dx: number, dy: number): 'swipe' | 'ignore' | undefined {
+  if (Math.hypot(dx, dy) < SWIPE_LOCK_DISTANCE) return undefined
+  return dx > Math.abs(dy) * SWIPE_LOCK_RATIO ? 'swipe' : 'ignore'
+}
