@@ -7,6 +7,7 @@ import { useBlocker, useNavigate, useParams, useSearchParams, type Blocker } fro
 import { DeleteHabit } from '@/components/DeleteHabit'
 import { QuantitativeFields } from '@/components/QuantitativeInputs'
 import { FrequencyPicker } from '@/components/FrequencyPicker'
+import { Step, useStepDirection } from '@/components/motion'
 import { ScreenHeader, StepProgress, useBackToOrigin } from '@/components/ScreenHeader'
 import { Button } from '@/components/ui/button'
 import { useFormError } from '@/components/ui/form-error'
@@ -185,6 +186,7 @@ export function Wizard({
   // A sentence about the previous step's field never stays on the next one.
   const setN = (i: number) => (clear(), setStep(i))
   const step = steps[n]
+  const direction = useStepDirection(n)
   const isLast = n === steps.length - 1
   const backToOrigin = useBackToOrigin(habit ? `/habit/${habit.id}` : '/')
   const back = editing ? backToOrigin : n > 0 ? () => setN(n - 1) : onBack
@@ -317,17 +319,26 @@ export function Wizard({
   return (
     <div className="space-y-8">
       <ScreenHeader title={heading} onBack={back} />
-      <form ref={form} onSubmit={next} {...validation} className="space-y-8">
+      {/* `relative`: the leaving step is lifted out of the flow onto it, so both steps move at once. */}
+      <form ref={form} onSubmit={next} {...validation} className="relative space-y-8">
         <StepProgress n={n + 1} total={steps.length} />
 
-        <section key={step.key} className="space-y-4 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150">
-          <SectionHeading id="step-title" ref={titleRef} tabIndex={-1} className="outline-none">
-            {t(`wizard.${step.key}.title`)}
-          </SectionHeading>
-          <PepitaSays step={step.key} />
-          <step.Field {...props} />
-          {message}
-        </section>
+        {/*
+          Steps move like screens: "Next" and "Not now" go forward, "Back" goes back. The leaving step keeps its title id
+          for a moment, but it's inert, and the ref (taken by the arriving one) is what gets the focus.
+        */}
+        <AnimatePresence mode="popLayout" initial={false} custom={direction}>
+          <Step key={step.key} direction={direction}>
+            <section className="space-y-4">
+              <SectionHeading id="step-title" ref={titleRef} tabIndex={-1} className="outline-none">
+                {t(`wizard.${step.key}.title`)}
+              </SectionHeading>
+              <PepitaSays step={step.key} />
+              <step.Field {...props} />
+              {message}
+            </section>
+          </Step>
+        </AnimatePresence>
 
         {/* One filled button per step (W-02): skipping is a quiet text action. */}
         <div className="flex flex-col gap-3">

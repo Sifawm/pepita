@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { Link } from 'react-router'
-import { appear } from '@/components/motion'
+import { appear, collapse } from '@/components/motion'
 import { AddValueForm } from '@/components/QuantitativeInputs'
 import { SkipAndPause } from '@/components/Pauses'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -251,9 +251,14 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: Car
           </span>
         </span>
         <span id={`details-${habit.id}`}>
-          {recovering && !done && (
-            <span className="block text-sm font-semibold text-primary">{t(q ? 'recovery.suggestion' : 'recovery.suggestionGesture')}</span>
-          )}
+          {/* The recovery suggestion folds away once done and back if undone. */}
+          <AnimatePresence initial={false}>
+            {recovering && !done && (
+              <m.span key="recovery" {...collapse()} className="block text-sm font-semibold text-primary">
+                {t(q ? 'recovery.suggestion' : 'recovery.suggestionGesture')}
+              </m.span>
+            )}
+          </AnimatePresence>
           {/* The intention phrase already ends with the minimum version: never both. */}
           {card.phrase ? (
             <span className="block break-words first-letter:uppercase">{phraseText(card.phrase, t)}</span>

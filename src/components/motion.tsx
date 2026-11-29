@@ -1,6 +1,6 @@
-import { domMax, LazyMotion, MotionConfig, type Variants } from 'motion/react'
-import type { ReactNode } from 'react'
-import type { NavDirection } from '@/lib/motion'
+import { domMax, LazyMotion, m, MotionConfig, useIsPresent, type Variants } from 'motion/react'
+import { useState, type ReactNode, type Ref } from 'react'
+import { navDirection, type NavDirection } from '@/lib/motion'
 
 type Curve = [number, number, number, number]
 
@@ -50,6 +50,47 @@ export const slide: Variants = {
     opacity: 0,
     transition: exitTransition(),
   }),
+}
+
+/** Whether a flow's step went forward (`push`) or back (`pop`), from its position in the flow. */
+// eslint-disable-next-line react-refresh/only-export-components -- the hook that feeds `Step`
+export function useStepDirection(index: number): NavDirection {
+  // Set during render, like the screens' direction: the step and its direction arrive in the same frame.
+  const [last, setLast] = useState({ index, direction: 'push' as NavDirection })
+  if (last.index === index) return last.direction
+  const next = { index, direction: navDirection(last.index, index) }
+  setLast(next)
+  return next.direction
+}
+
+/**
+ * One step of a multi-step flow, moving like a screen (`slide`). Inside `<AnimatePresence mode="popLayout"
+ * initial={false} custom={direction}>` with a `relative` parent and a `key` per step. While it leaves it's inert:
+ * nothing in it can be pressed or focused, and it doesn't hold the focus the new step's title should take.
+ */
+export function Step({ direction, className, children, ref }: { direction: NavDirection; className?: string; children: ReactNode; ref?: Ref<HTMLDivElement> }) {
+  const isPresent = useIsPresent()
+  return (
+    <m.div ref={ref} custom={direction} variants={slide} initial="enter" animate="center" exit="exit" inert={!isPresent} className={className}>
+      {children}
+    </m.div>
+  )
+}
+
+/**
+ * Presence props for an item that grows in and folds away (fade + height), so what's below glides instead of jumping.
+ * Clipped only while it moves (a focus ring shows once it's in). With reduced motion the height jumps and only the
+ * opacity fades. Spread on an `m.*` child of an `AnimatePresence`.
+ */
+// eslint-disable-next-line react-refresh/only-export-components -- shared presence props, next to the config they rely on
+export function collapse() {
+  const { base, easeInOut } = motionTokens()
+  return {
+    initial: { height: 0, opacity: 0, overflow: 'hidden' },
+    animate: { height: 'auto', opacity: 1, transitionEnd: { overflow: 'visible' } },
+    exit: { height: 0, opacity: 0, overflow: 'hidden' },
+    transition: { duration: base, ease: easeInOut },
+  } as const
 }
 
 /**
