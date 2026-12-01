@@ -277,7 +277,7 @@ export default function TodayScreen() {
 
       {/* Always at hand, however long the list: the two places Today leads to and a new habit, by the thumb. */}
       {today.habits.length > 0 && (
-        <nav aria-label={t('today.title')} className="fixed inset-x-0 bottom-0 z-10 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm print:hidden">
+        <nav aria-label={t('today.title')} className="fixed inset-x-0 bottom-0 z-10 border-t bg-background/95 pb-[max(0.25rem,calc(env(safe-area-inset-bottom)-0.75rem))] backdrop-blur-sm print:hidden">
           <div className="mx-auto grid max-w-md grid-cols-3 gap-1 px-2 py-1.5">
             <Link to="/identities" className={tab}>
               <span className="grid size-8 place-items-center">
