@@ -1,6 +1,6 @@
 import { liveQuery } from 'dexie'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Archive, Check, ChevronDown, CirclePause, NotebookPen, Plus, Sparkles, Users } from 'lucide-react'
+import { Archive, ChevronDown, CirclePause, NotebookPen, Plus, Sparkles, Users } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useSearchParams } from 'react-router'
@@ -9,7 +9,6 @@ import { DiagnosisList } from '@/components/DiagnosisCard'
 import { ProgressionNotices } from '@/components/ProgressionSuggestion'
 import { Celebration, HabitCard, type Panel } from '@/components/HabitCard'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { Select } from '@/components/ui/select'
 import { db, useSettings } from '@/db'
 import { buildToday, pendingDiagnoses, needsBackup, needsOnboarding, nextCutoff, summarizeIdentities, progressionSuggestions, type Log, type Time } from '@/domain'
 import { cn, formatDay, identityName } from '@/lib/utils'
@@ -180,45 +179,29 @@ export default function TodayScreen() {
         </div>
       </header>
 
-      <DiagnosisList items={diagnoses} />
+      <DiagnosisList items={diagnoses} bell />
 
       <section aria-label={t('today.list')} className="space-y-4">
-        {active.length > 1 &&
-          (active.length > 3 ? (
-            <Select
-              aria-label={t('identities.filter')}
-              value={filter?.id ?? ''}
-              onChange={(e) => setParams(e.target.value ? { identity: e.target.value } : {}, { replace: true, preventScrollReset: true })}
-            >
-              <option value="">{t('identities.allShort')}</option>
-              {active.map((i) => (
-                <option key={i.id} value={i.id}>
-                  {identityName(i, t)}
-                </option>
-              ))}
-            </Select>
-          ) : (
-            <div role="group" aria-label={t('identities.filter')} className="flex flex-wrap gap-2">
-              {[undefined, ...active].map((i) => {
-                const selected = filter?.id === i?.id
-                return (
-                  <button
-                    key={i?.id ?? 'all'}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => setParams(i ? { identity: i.id } : {}, { replace: true, preventScrollReset: true })}
-                    className={cn(
-                      'inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 py-2 text-left text-sm font-semibold pressable outline-none focus-visible:focus-ring',
-                      selected ? 'selected text-foreground active:pressed-accent' : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground active:pressed-secondary active:text-foreground',
-                    )}
-                  >
-                    {selected && <Check aria-hidden className="size-4 shrink-0" />}
-                    {i ? identityName(i, t) : t('identities.allShort')}
-                  </button>
-                )
-              })}
-            </div>
-          ))}
+        {active.length > 1 && (
+          <label className="-mt-2 flex min-h-11 items-center justify-end gap-1 text-sm text-muted-foreground">
+            <span>{t('identities.filter')}</span>
+            <span className="relative inline-flex items-center">
+              <select
+                value={filter?.id ?? ''}
+                onChange={(e) => setParams(e.target.value ? { identity: e.target.value } : {}, { replace: true, preventScrollReset: true })}
+                className="field-sizing-content min-h-11 cursor-pointer appearance-none rounded-md bg-transparent py-2 pr-6 pl-1 font-semibold text-foreground outline-none focus-visible:focus-ring [&>option]:bg-card"
+              >
+                <option value="">{t('identities.allShort')}</option>
+                {active.map((i) => (
+                  <option key={i.id} value={i.id}>
+                    {identityName(i, t)}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown aria-hidden className="pointer-events-none absolute right-0.5 size-4 text-primary" />
+            </span>
+          </label>
+        )}
 
         {today.habits.length === 0 ? (
           <Card className="p-6 text-center">
@@ -234,7 +217,7 @@ export default function TodayScreen() {
             </EmptyState>
           </Card>
         ) : (
-          <ul className="space-y-3">
+        <ul className="space-y-2">
             {today.habits.map((card) => (
               <li key={card.habit.id}>
                 <HabitCard

@@ -3,7 +3,7 @@
 import { weekday } from './calendar'
 import { DIAGNOSIS_ACTIONS } from './diagnosis'
 import { MILESTONES } from './identity'
-import { LANGUAGES, type DiagnosisAction, type Settings, type FailureNote, type When, type Quantitative, type AppData, type Weekday, type Diagnosis, type Frequency, type Habit, type CelebratedMilestone, type Identity, type Instant, type Intention, type InverseLaws, type Pause, type Log, type WeeklyReview, type DismissedSuggestion, type HabitType, type LogType, type RuleVersion } from './types'
+import { CARD_STYLES, LANGUAGES, type DiagnosisAction, type Settings, type FailureNote, type When, type Quantitative, type AppData, type Weekday, type Diagnosis, type Frequency, type Habit, type CelebratedMilestone, type Identity, type Instant, type Intention, type InverseLaws, type Pause, type Log, type WeeklyReview, type DismissedSuggestion, type HabitType, type LogType, type RuleVersion } from './types'
 import { bool, matching, int, InvalidValue, arrayOf, literal, object, optional, positive, byType, str, type Validator } from './validation'
 
 /**
@@ -48,7 +48,7 @@ const pause: Validator<Pause> = (v, p) => {
   return x
 }
 
-const settings = object<Settings>({ language: optional(literal(...LANGUAGES)), dayCutoff: time, lastBackup: optional(instant), globalPause: optional(pause), notifications: optional(bool) })
+const settings = object<Settings>({ language: optional(literal(...LANGUAGES)), dayCutoff: time, lastBackup: optional(instant), globalPause: optional(pause), notifications: optional(bool), cardStyle: optional(literal(...CARD_STYLES)) })
 
 const identity = object<Identity>({
   ...entity,

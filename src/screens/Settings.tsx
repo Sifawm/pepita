@@ -7,6 +7,7 @@ import { buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { saveSettings, useSettings } from '@/db'
+import { CARD_STYLES } from '@/domain'
 import { LanguageSelect } from '@/screens/Onboarding'
 import { ScreenHeader } from '@/components/ScreenHeader'
 import { ScreenSkeleton } from '@/components/ui/skeleton'
@@ -50,6 +51,29 @@ export default function SettingsScreen() {
         </SectionHeading>
         <LanguageSelect labelledBy="language-title" />
       </section>
+      <fieldset className="space-y-2">
+        <legend className="mb-4">
+          <SectionHeading>{t('settings.cardStyle')}</SectionHeading>
+        </legend>
+        {CARD_STYLES.map((style) => (
+          <label
+            key={style}
+            className="flex min-h-11 cursor-pointer items-start gap-3 rounded-md border px-3 py-2.5 has-[:checked]:selected has-[:focus-visible]:focus-ring"
+          >
+            <input
+              type="radio"
+              name="card-style"
+              className="mt-0.5 size-5 shrink-0 accent-primary outline-none"
+              checked={(settings.cardStyle ?? 'full') === style}
+              onChange={() => saveSettings({ cardStyle: style })}
+            />
+            <span>
+              <span className="block font-semibold">{t(`settings.cardStyles.${style}`)}</span>
+              <span className="block text-sm text-muted-foreground">{t(`settings.cardStyles.${style}Help`)}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
       <GlobalPause />
       <RemindersSection />
       <BackupSection />

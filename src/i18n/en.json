@@ -157,7 +157,16 @@
     "day": "Day",
     "dayCutoff": "End of the day",
     "dayCutoffHelp": "Anything you do before {{time}} counts for the day before, so a late night still counts.",
-    "language": "Language"
+    "language": "Language",
+    "cardStyle": "Habit cards",
+    "cardStyles": {
+      "full": "Full",
+      "fullHelp": "The intention, the status and, below, the identity and the streak.",
+      "compact": "Compact",
+      "compactHelp": "The name, the intention and one line with the rest.",
+      "simple": "Simple",
+      "simpleHelp": "Just the name and the status. The calendar, under “⋯”."
+    }
   },
   "backups": {
     "title": "Backups of your data",
@@ -561,7 +570,12 @@
     "dismissed": "Dismissed. Let’s keep going.",
     "archived": "Archived. You can bring it back whenever you like.",
     "none": "Nothing pending",
-    "noneHelp": "This question is already answered, or the habit no longer exists."
+    "noneHelp": "This question is already answered, or the habit no longer exists.",
+    "bell_one": "Questions from Pepita: {{count}}",
+    "bell_other": "Questions from Pepita: {{count}}",
+    "dismissAll_one": "Dismiss it",
+    "dismissAll_other": "Dismiss all",
+    "dismissedAll": "Dismissed. Let’s keep going."
   },
   "progression": {
     "title": "An idea from Pepita",

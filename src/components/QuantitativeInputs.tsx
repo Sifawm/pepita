@@ -86,7 +86,10 @@ export function AddValueForm({
   target,
   progress,
   onAdd,
+  compact = false,
 }: {
+  /** One row (Today's card): the label for the screen reader only, the unit as the placeholder. */
+  compact?: boolean
   unit: string
   name: string
   onAdd: (value: number) => Promise<unknown>
@@ -117,6 +120,34 @@ export function AddValueForm({
     setText('')
   }
   const over = mode === 'at_most' && typeof progress === 'number' && typeof target === 'number' && progress > target
+  if (compact)
+    return (
+      <form onSubmit={submit} {...form} className="space-y-1">
+        <div className="flex items-center gap-2">
+          {quickValues.map((value) => (
+            <Button
+              key={value}
+              type="button"
+              variant="secondary"
+              className="px-3 text-sm tabular-nums"
+              disabled={over}
+              onClick={() => void add(value)}
+              aria-label={t('quantitative.addButton', { name }) + ` +${value}`}
+            >
+              +{value}
+            </Button>
+          ))}
+          <Label htmlFor={id} className="sr-only">
+            {t('quantitative.add', { unit })}
+          </Label>
+          <Input id={id} type="number" inputMode="decimal" min={0.01} step="any" placeholder={unit} value={text} onChange={(e) => setText(e.target.value)} className="min-w-0 flex-1" />
+          <Button type="submit" size="icon" disabled={!text || over} aria-label={t('quantitative.addButton', { name })}>
+            <Plus aria-hidden />
+          </Button>
+        </div>
+        {message}
+      </form>
+    )
   return (
     <form onSubmit={submit} {...form} className="space-y-2">
       {quickValues.length > 0 && (

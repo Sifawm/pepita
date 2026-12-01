@@ -157,7 +157,16 @@
     "day": "Día",
     "dayCutoff": "Hora de cierre del día",
     "dayCutoffHelp": "Lo que hagas antes de las {{time}} cuenta para el día anterior. Así, trasnochar no te quita el día.",
-    "language": "Idioma"
+    "language": "Idioma",
+    "cardStyle": "Tarjetas de hábitos",
+    "cardStyles": {
+      "full": "Completo",
+      "fullHelp": "La intención, el estado y, abajo, la identidad y la racha.",
+      "compact": "Compacta",
+      "compactHelp": "El nombre, la intención y una línea con el resto.",
+      "simple": "Simple",
+      "simpleHelp": "Solo el nombre y el estado. El calendario, en «⋯»."
+    }
   },
   "backups": {
     "title": "Copias de tus datos",
@@ -561,7 +570,12 @@
     "dismissed": "Descartado. Seguimos.",
     "archived": "Archivado. Puedes recuperarlo cuando quieras.",
     "none": "Nada pendiente",
-    "noneHelp": "Esta pregunta ya está respondida o el hábito ya no existe."
+    "noneHelp": "Esta pregunta ya está respondida o el hábito ya no existe.",
+    "bell_one": "Preguntas de Pepita: {{count}}",
+    "bell_other": "Preguntas de Pepita: {{count}}",
+    "dismissAll_one": "Descartarla",
+    "dismissAll_other": "Descartar todas",
+    "dismissedAll": "Descartadas. Seguimos."
   },
   "progression": {
     "title": "Una idea de Pepita",

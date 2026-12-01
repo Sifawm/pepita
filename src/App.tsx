@@ -96,6 +96,8 @@ function Header({ onSlot }: { onSlot: (slot: HTMLElement | null) => void }) {
     <header className="flex min-h-14 items-center justify-between gap-2 py-2 print:hidden">
       {/* Each screen fills this with `ScreenHeader`: its title and "back". */}
       <div ref={onSlot} className="flex min-w-0" />
+      {/* A screen's own header actions (Today's diagnoses bell), before settings. */}
+      <div data-header-actions className="ml-auto flex" />
       {pathname !== '/settings' && (
         <Link to="/settings" aria-label={t('settings.title')} className={buttonVariants({ variant: 'ghost', size: 'icon' })}>
           {/* Navigation, like "back": 24px. */}

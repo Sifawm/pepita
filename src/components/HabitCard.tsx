@@ -29,12 +29,6 @@ const HOLD_RING_DELAY_MS = 120
 /** The gesture hint shows until the person has checked in on this many different days. */
 const HINT_DAYS = 7
 
-// Container queries in rem follow the text size (the card wrapper is the container): from about 150% text (under 16rem) the side buttons drop
-// below the card and the circle sits above the title, so the text keeps the card's width instead of a sliver of it.
-const row = 'flex gap-2 @max-3xs:flex-col'
-const side = 'flex flex-col gap-2 @max-3xs:flex-row @max-3xs:justify-end'
-const stack = '@max-3xs:flex-col @max-3xs:items-start'
-
 /** Whether there are logs on at least `n` different days: stops counting as soon as there are (every card asks, over every log). */
 const checkedInOn = (logs: Log[], n: number) => {
   const days = new Set<string>()
@@ -63,6 +57,7 @@ export function HabitCard(props: CardProps) {
 
 /** Yes/no (tap = minimum, long press = full) and quantitative (a field to add values). */
 function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: CardProps) {
+  const layout = settings.cardStyle ?? 'full'
   const { t, i18n } = useTranslation()
   const { habit, identity, done, period, pause, recovering, streak } = card
   const last = card.logs.at(-1)
@@ -165,18 +160,9 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: Car
     void action()
   }
 
-  const box = cn(
-    cardVariants(),
-    'flex min-h-16 min-w-0 flex-1 items-center gap-4 text-left',
-    done && 'border-primary bg-accent',
-    // Recovery: thick border on top of the suggestion text (not just color).
-    recovering && !done && 'border-2 border-primary',
-  )
   // Quantitative cards aren't tapped: "at least" shows its progress as a ring, "at most" has no indicator (its text carries the state).
   const fraction = q ? Math.min(period.progress / q.target, 1) : 0
-  const content = (
-    <>
-      {q?.mode !== 'at_most' && (
+  const circle = q?.mode !== 'at_most' && (
         <span
           aria-hidden
           className={cn(
@@ -243,150 +229,191 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: Car
             </svg>
           )}
         </span>
-      )}
-      {/* Struck through once done: a sense of task completed (aria-pressed and the text already state it).
-          text-decoration can't animate, so the title's stroke is a background line whose width grows; clone repeats it on every wrapped line. */}
-      <span className={cn('min-w-0 flex-1 transition-colors duration-(--motion-slow)', done && 'text-muted-foreground')}>
-        <span id={`name-${habit.id}`} className="block text-lg font-semibold break-words">
-          <span
-            className={cn(
-              'box-decoration-clone bg-[linear-gradient(currentColor,currentColor)] bg-[position:0_55%] bg-no-repeat transition-[background-size] duration-(--motion-slow) ease-out motion-reduce:transition-none',
-              done ? 'bg-[length:100%_2px]' : 'bg-[length:0%_2px]',
-            )}
-          >
-            {habit.name}
-          </span>
-        </span>
-        <span id={`details-${habit.id}`}>
-          {/* The recovery suggestion folds away once done and back if undone. */}
-          <AnimatePresence initial={false}>
-            {recovering && !done && (
-              <m.span key="recovery" {...collapse()} className="block text-sm font-semibold text-primary">
-                {t(q ? 'recovery.suggestion' : 'recovery.suggestionGesture')}
-              </m.span>
-            )}
-          </AnimatePresence>
-          {/* The intention phrase already ends with the minimum version: never both. */}
-          {card.phrase ? (
-            <span className="block break-words first-letter:uppercase">{phraseText(card.phrase, t)}</span>
-          ) : (
-            !q && habit.minimumVersion && <span className="block break-words">{t('today.minimum', { text: habit.minimumVersion })}</span>
-          )}
-          {habit.environment && (
-            <span className="block text-sm break-words text-muted-foreground">
-              <span className="font-semibold">{t('intention.environment')}</span> {habit.environment.join(' · ')}
-            </span>
-          )}
-          {habit.pairedReward && (
-            <span className="block text-sm break-words text-muted-foreground">
-              <span className="font-semibold">{t('intention.reward')}</span> {habit.pairedReward}
-            </span>
-          )}
-          <span className="block text-sm text-muted-foreground">{[identityName(identity, t), counter].filter(Boolean).join(' · ')}</span>
-          {/* Its own line: a status (or the gesture hint) never reads as one more item of the line above. */}
-          {status && <span className="block text-sm text-muted-foreground">{status}</span>}
-          {streakText(streak, t) && <span className="block text-xs text-muted-foreground">{streakText(streak, t)}</span>}
-        </span>
+      )
+  // Shared by every card style: the habit's name, struck through once done.
+  const title = (
+    <span id={`name-${habit.id}`} className="block text-base font-semibold break-words">
+      <span
+        className={cn(
+          'box-decoration-clone bg-[linear-gradient(currentColor,currentColor)] bg-[position:0_55%] bg-no-repeat transition-[background-size] duration-(--motion-slow) ease-out motion-reduce:transition-none',
+          done ? 'bg-[length:100%_2px]' : 'bg-[length:0%_2px]',
+        )}
+      >
+        {habit.name}
       </span>
-    </>
+    </span>
+  )
+  const recovery = (
+    <AnimatePresence initial={false}>
+      {recovering && !done && (
+        <m.span key="recovery" {...collapse()} className="block font-semibold text-primary">
+          {t(q ? 'recovery.suggestion' : 'recovery.suggestionGesture')}
+        </m.span>
+      )}
+    </AnimatePresence>
+  )
+  const phrase = card.phrase ? phraseText(card.phrase, t) : !q && habit.minimumVersion ? t('today.minimum', { text: habit.minimumVersion }) : null
+  const meta = [identityName(identity, t), counter].filter(Boolean).join(' · ')
+  const streakLine = streakText(streak, t)
+  const iconButton = buttonVariants({ variant: 'ghost', size: 'icon', className: 'text-muted-foreground hover:text-foreground' })
+  const menuToggle = (
+    <button
+      ref={menuButton}
+      type="button"
+      aria-label={t('today.options', { name: habit.name })}
+      aria-expanded={panel === 'menu'}
+      aria-haspopup="dialog"
+      onClick={() => {
+        setNotice('')
+        open(panel === 'menu' ? undefined : 'menu')
+      }}
+      className={iconButton}
+    >
+      <Ellipsis aria-hidden />
+    </button>
+  )
+  const calendarLink = (
+    <Link to={`/habit/${habit.id}`} aria-label={t('habit.open', { name: habit.name })} className={iconButton}>
+      <CalendarDays aria-hidden />
+    </Link>
+  )
+  const tapProps = {
+    ref: cardButton,
+    type: 'button' as const,
+    'aria-pressed': done,
+    // Named by the habit alone; the rest is its description, not a seven-phrase name.
+    'aria-labelledby': `name-${habit.id}`,
+    'aria-describedby': `details-${habit.id}`,
+    onPointerDown: (e: React.PointerEvent) => {
+      if (e.button !== 0) return
+      longPress.current = false
+      // On a done card a hold undoes like a tap does: no ring promising the full version.
+      setHolding(!done)
+      timer.current = setTimeout(() => {
+        longPress.current = true
+        // The ring stays closed: the done state replaces it (no unwinding before the check-in paints).
+        void logVersion('full')
+      }, LONG_PRESS_MS)
+    },
+    onPointerUp: release,
+    onPointerLeave: release,
+    onPointerCancel: release,
+    // No system menu when holding down on mobile.
+    onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+    onClick: () => {
+      if (longPress.current) longPress.current = false
+      else void logVersion('minimum')
+    },
+  }
+  // The card is the frame; the tap area and the icon buttons sit inside it. Pressing the tap area presses the card.
+  const shell = cn(
+    cardVariants({ padding: 'none' }),
+    'flex min-w-0 transition-[background-color,border-color,scale] duration-(--motion-fast) ease-(--motion-ease-out)',
+    done && 'border-primary bg-accent',
+    recovering && !done && 'border-2 border-primary',
+    !q && (done ? 'has-[.tap:active]:pressed-accent' : 'has-[.tap:hover]:bg-muted has-[.tap:active]:pressed-muted'),
+    !q && 'motion-safe:has-[.tap:active]:scale-[0.98]',
+  )
+  const tapClass =
+    'tap flex min-w-0 flex-1 touch-manipulation items-center gap-3 rounded-lg text-left outline-none select-none [-webkit-touch-callout:none] focus-visible:focus-ring'
+  const bar = q?.mode === 'at_most' && (
+    <div aria-hidden className="flex h-2 overflow-hidden rounded-full bg-muted" title={`${period.progress} / ${q.target}`}>
+      <div
+        className={cn('h-full rounded-full transition-all', period.progress > q.target ? 'bg-foreground' : 'bg-primary')}
+        style={{ width: `${Math.min(100, (period.progress / q.target) * 100)}%` }}
+      />
+    </div>
+  )
+  const textBlock = (lines: React.ReactNode) => (
+    <span className={cn('min-w-0 flex-1 transition-colors duration-(--motion-slow)', done && 'text-muted-foreground')}>
+      {title}
+      <span id={`details-${habit.id}`} className="block text-sm text-muted-foreground">
+        {recovery}
+        {lines}
+      </span>
+    </span>
+  )
+
+  // Full style: identity, streak and the icon buttons share a footer, the same on every card type.
+  const footer = (
+    <div className="flex items-center gap-2 border-t border-border/60 pl-3">
+      <span id={`meta-${habit.id}`} className="min-w-0 flex-1 py-2 text-xs break-words text-muted-foreground">
+        {[meta, streakLine].filter(Boolean).join(' · ')}
+      </span>
+      {calendarLink}
+      {menuToggle}
+    </div>
+  )
+
+  const cardBody = (
+    q ? (
+      <div className={cn(shell, 'flex-col')}>
+        <div className={cn('flex flex-col gap-3 py-3 pl-3', layout === 'full' ? 'pr-3' : 'pr-1')}>
+          <div className="flex items-center gap-3">
+            {circle}
+            {textBlock(
+              <>
+                {layout !== 'simple' && phrase && <span className="block break-words first-letter:uppercase">{phrase}</span>}
+                <span className="block break-words">{(layout === 'full' ? [status] : [meta, status, streakLine]).filter(Boolean).join(' · ')}</span>
+              </>,
+            )}
+            {layout !== 'full' && (
+              <div className={cn('flex shrink-0 self-start', layout === 'compact' && 'flex-col')}>
+                {layout !== 'simple' && calendarLink}
+                {menuToggle}
+              </div>
+            )}
+          </div>
+          {bar && <div className={cn(layout !== 'full' && 'pr-2')}>{bar}</div>}
+          <div className={cn(layout !== 'full' && 'pr-2')}>
+            <AddValueForm compact unit={q.unit} name={habit.name} mode={q.mode} target={q.target} progress={period.progress} onAdd={onAdd} />
+          </div>
+        </div>
+        {layout === 'full' && footer}
+      </div>
+    ) : layout === 'compact' ? (
+      <div className={shell}>
+        <button {...tapProps} className={cn(tapClass, 'min-h-16 py-3 pl-3')}>
+          {circle}
+          {textBlock(
+            <>
+              {phrase && <span className="block break-words first-letter:uppercase">{phrase}</span>}
+              <span className="block break-words">{[meta, status, streakLine].filter(Boolean).join(' · ')}</span>
+            </>,
+          )}
+        </button>
+        <div className="flex shrink-0 flex-col justify-center py-1 pr-1">
+          {calendarLink}
+          {menuToggle}
+        </div>
+      </div>
+    ) : layout === 'full' ? (
+      <div className={cn(shell, 'flex-col')}>
+        <button {...tapProps} aria-describedby={`details-${habit.id} meta-${habit.id}`} className={cn(tapClass, 'items-start p-3 pb-2')}>
+          {circle}
+          {textBlock(
+            <>
+              {phrase && <span className="block break-words first-letter:uppercase">{phrase}</span>}
+              {status && <span className="block">{status}</span>}
+            </>,
+          )}
+        </button>
+        {footer}
+      </div>
+    ) : (
+      <div className={shell}>
+        <button {...tapProps} className={cn(tapClass, 'min-h-14 py-2.5 pl-3')}>
+          {circle}
+          {textBlock(<span className="block break-words">{[status ?? meta, streakLine].filter(Boolean).join(' · ')}</span>)}
+        </button>
+        <div className="flex shrink-0 items-center pr-1">{menuToggle}</div>
+      </div>
+    )
   )
 
   return (
     <div className="@container space-y-2">
-      <div className={row}>
-        {/* A quantitative habit isn't checked with a tap: values are added in the field below. */}
-        {q ? (
-          // The field lives inside the card: it reads as this habit's, not the next one's.
-          <div className={cn(box, 'flex-col items-stretch')}>
-            <div className={cn('flex items-center gap-4', stack)}>{content}</div>
-            {q.mode === 'at_most' && (
-              <div
-                aria-hidden
-                className="flex h-2 overflow-hidden rounded-full bg-muted"
-                title={`${period.progress} / ${q.target}`}
-              >
-                <div
-                  className={cn(
-                    'h-full rounded-full transition-all',
-                    period.progress > q.target ? 'bg-foreground' : 'bg-primary',
-                  )}
-                  style={{ width: `${Math.min(100, (period.progress / q.target) * 100)}%` }}
-                />
-              </div>
-            )}
-            <AddValueForm
-              unit={q.unit}
-              name={habit.name}
-              mode={q.mode}
-              target={q.target}
-              progress={period.progress}
-              onAdd={onAdd}
-            />
-          </div>
-        ) : (
-          <button
-            ref={cardButton}
-            type="button"
-            aria-pressed={done}
-            // Named by the habit alone; the rest is its description, not a seven-phrase name.
-            aria-labelledby={`name-${habit.id}`}
-            aria-describedby={`details-${habit.id}`}
-            onPointerDown={(e) => {
-              if (e.button !== 0) return
-              longPress.current = false
-              // On a done card a hold undoes like a tap does: no ring promising the full version.
-              setHolding(!done)
-              timer.current = setTimeout(() => {
-                longPress.current = true
-                // The ring stays closed: the done state replaces it (no unwinding before the check-in paints).
-                void logVersion('full')
-              }, LONG_PRESS_MS)
-            }}
-            onPointerUp={release}
-            onPointerLeave={release}
-            onPointerCancel={release}
-            // No system menu when holding down on mobile.
-            onContextMenu={(e) => e.preventDefault()}
-            onClick={() => {
-              if (longPress.current) longPress.current = false
-              else void logVersion('minimum')
-            }}
-            className={cn(
-              box,
-              stack,
-              'touch-manipulation select-none pressable done-transition outline-none [-webkit-touch-callout:none]',
-              'focus-visible:focus-ring',
-              done ? 'active:pressed-accent' : 'hover:bg-muted active:pressed-muted',
-            )}
-          >
-            {content}
-          </button>
-        )}
-        {/* Stacked: at 375px the card keeps its width for the text. */}
-        <div className={side}>
-          <Link
-            to={`/habit/${habit.id}`}
-            aria-label={t('habit.open', { name: habit.name })}
-            className={buttonVariants({ variant: 'ghost', size: 'icon', className: 'border' })}
-          >
-            <CalendarDays aria-hidden />
-          </Link>
-          <button
-            ref={menuButton}
-            type="button"
-            aria-label={t('today.options', { name: habit.name })}
-            aria-expanded={panel === 'menu'}
-            aria-haspopup="dialog"
-            onClick={() => {
-              setNotice('')
-              open(panel === 'menu' ? undefined : 'menu')
-            }}
-            className={buttonVariants({ variant: 'ghost', size: 'icon', className: 'border' })}
-          >
-            <Ellipsis aria-hidden />
-          </button>
-        </div>
-      </div>
+      {cardBody}
 
       {/* Slides out on close; leaving Today ("Edit") takes it along instead of leaving it over the next screen. */}
       <AnimatePresence propagate>
@@ -422,6 +449,11 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: Car
             </SheetGroup>
           ) : null}
           <SheetGroup title={t('today.sheetOrganize')}>
+            {layout === 'simple' && (
+              <Link to={`/habit/${habit.id}`} className={buttonVariants({ variant: 'ghost', className: 'justify-start' })}>
+                {t('identityDetail.calendar')}
+              </Link>
+            )}
             <Link to={`/habit/${habit.id}/edit`} className={buttonVariants({ variant: 'ghost', className: 'justify-start' })}>
               {t('wizard.edit')}
             </Link>
@@ -449,6 +481,7 @@ function YesNoCard({ card, logs, settings, panel, open, celebrate, onUndo }: Car
  * "I slipped" opens a form with the optional trigger.
  */
 function AvoidCard({ card, settings, panel, open }: CardProps) {
+  const layout = settings.cardStyle ?? 'full'
   const { t, i18n } = useTranslation()
   const { habit, identity, period, pause, relapses, streak } = card
   const laws = habit.inverseLaws ?? {}
@@ -471,67 +504,84 @@ function AvoidCard({ card, settings, panel, open }: CardProps) {
     focusTarget?.focus()
   }
 
-  return (
-    <div className="@container space-y-2">
-      <div className={row}>
-        <div className={cardVariants({ className: cn('min-w-0 flex-1 space-y-3', relapsed && 'border-dashed') })}>
-          <div className="space-y-1">
-            <span id={`name-${habit.id}`} className="block text-lg font-semibold break-words">
-              {habit.name}
-            </span>
-            {(['substitute', 'cue', 'friction'] as const).map(
-              (law) =>
-                laws[law] && (
-                  <span key={law} className="block break-words text-sm text-muted-foreground">
-                    {t(`avoid.${law}`, { text: laws[law] })}
-                  </span>
-                ),
-            )}
-            <span className={cn('block text-sm', clean ? 'font-semibold text-primary' : 'text-muted-foreground')}>
-              {status}
-            </span>
-            {streakText(streak, t) && <span className="block text-xs text-muted-foreground">{streakText(streak, t)}</span>}
-            <span className="block text-sm text-muted-foreground">{identityName(identity, t)}</span>
-          </div>
-          <Button
-            ref={relapseButton}
-            variant="ghost"
-            className="self-start justify-start gap-2 px-3"
-            aria-expanded={panel === 'relapse'}
-            aria-describedby={`name-${habit.id}`}
-            onClick={() => {
-              setNotice('')
-              open(panel === 'relapse' ? undefined : 'relapse')
-            }}
-          >
-            <AlertCircle aria-hidden className="size-5" />
-            {t('avoid.add')}
-          </Button>
-        </div>
-        <div className={side}>
-          <Link
-            to={`/habit/${habit.id}`}
-            aria-label={t('habit.open', { name: habit.name })}
-            className={buttonVariants({ variant: 'ghost', size: 'icon', className: 'border' })}
-          >
+  const iconButton = buttonVariants({ variant: 'ghost', size: 'icon', className: 'text-muted-foreground hover:text-foreground' })
+  const lawsLine = (['substitute', 'cue', 'friction'] as const)
+    .filter((law) => laws[law])
+    .map((law) => t(`avoid.${law}`, { text: laws[law] }))
+    .join(' · ')
+  const cardBody = (
+    <div className={cardVariants({ padding: 'none', className: cn('flex min-w-0', layout === 'full' ? 'flex-col' : 'items-start', relapsed && 'border-dashed') })}>
+      <div className={cn('min-w-0 flex-1 py-3 pl-4', layout === 'full' && 'pr-4 pb-1')}>
+        <span id={`name-${habit.id}`} className="block text-base font-semibold break-words">
+          {habit.name}
+        </span>
+        {layout !== 'simple' && lawsLine && <span className="block text-sm break-words text-muted-foreground">{lawsLine}</span>}
+        <span className="block text-sm break-words text-muted-foreground">
+          <span className={cn(clean && 'font-semibold text-primary')}>{status}</span>
+          {[layout === 'full' ? null : identityName(identity, t), streakText(streak, t)].filter(Boolean).map((x) => ` · ${x}`)}
+        </span>
+        {layout !== 'full' && relapseToggle('-ml-3 mt-1')}
+      </div>
+      {layout === 'full' ? (
+        <div className="flex items-center gap-2 border-t border-border/60 pl-1">
+          {relapseToggle('flex-1 justify-start')}
+          <Link to={`/habit/${habit.id}`} aria-label={t('habit.open', { name: habit.name })} className={iconButton}>
             <CalendarDays aria-hidden />
           </Link>
-          <button
-            ref={menuButton}
-            type="button"
-            aria-label={t('today.options', { name: habit.name })}
-            aria-expanded={panel === 'menu'}
-            aria-haspopup="dialog"
-            onClick={() => {
-              setNotice('')
-              open(panel === 'menu' ? undefined : 'menu')
-            }}
-            className={buttonVariants({ variant: 'ghost', size: 'icon', className: 'border' })}
-          >
-            <Ellipsis aria-hidden />
-          </button>
+          {menuToggle(iconButton)}
         </div>
-      </div>
+      ) : (
+        <div className={cn('flex shrink-0 py-1 pr-1', layout === 'compact' && 'flex-col')}>
+          {layout === 'compact' && (
+            <Link to={`/habit/${habit.id}`} aria-label={t('habit.open', { name: habit.name })} className={iconButton}>
+              <CalendarDays aria-hidden />
+            </Link>
+          )}
+          {menuToggle(iconButton)}
+        </div>
+      )}
+    </div>
+  )
+  function relapseToggle(className: string) {
+    return (
+      <Button
+        ref={relapseButton}
+        variant="ghost"
+        className={cn('gap-2 px-3 text-sm text-muted-foreground hover:text-foreground', className)}
+        aria-expanded={panel === 'relapse'}
+        aria-describedby={`name-${habit.id}`}
+        onClick={() => {
+          setNotice('')
+          open(panel === 'relapse' ? undefined : 'relapse')
+        }}
+      >
+        <AlertCircle aria-hidden className="size-4" />
+        {t('avoid.add')}
+      </Button>
+    )
+  }
+  function menuToggle(className: string) {
+    return (
+      <button
+        ref={menuButton}
+        type="button"
+        aria-label={t('today.options', { name: habit.name })}
+        aria-expanded={panel === 'menu'}
+        aria-haspopup="dialog"
+        onClick={() => {
+          setNotice('')
+          open(panel === 'menu' ? undefined : 'menu')
+        }}
+        className={className}
+      >
+        <Ellipsis aria-hidden />
+      </button>
+    )
+  }
+
+  return (
+    <div className="@container space-y-2">
+      {cardBody}
 
       {panel === 'relapse' && (
         <RelapseForm
@@ -563,6 +613,11 @@ function AvoidCard({ card, settings, panel, open }: CardProps) {
             </SheetGroup>
           )}
           <SheetGroup title={t('today.sheetOrganize')}>
+            {layout === 'simple' && (
+              <Link to={`/habit/${habit.id}`} className={buttonVariants({ variant: 'ghost', className: 'justify-start' })}>
+                {t('identityDetail.calendar')}
+              </Link>
+            )}
             <Link to={`/habit/${habit.id}/edit`} className={buttonVariants({ variant: 'ghost', className: 'justify-start' })}>
               {t('wizard.edit')}
             </Link>

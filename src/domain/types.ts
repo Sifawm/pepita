@@ -25,7 +25,12 @@ export interface Settings {
   lastBackup?: Instant
   /** Browser notifications while the app is open. Missing = disabled. */
   notifications?: boolean
+  /** How much each habit card on Today shows. Missing = `full`. */
+  cardStyle?: CardStyle
 }
+
+export const CARD_STYLES = ['full', 'compact', 'simple'] as const
+export type CardStyle = (typeof CARD_STYLES)[number]
 
 export const DEFAULT_SETTINGS: Settings = { dayCutoff: '04:00' }
 
