@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-21T20:59:44.445Z",
+  "generatedAt": "2026-12-01T18:57:43.331Z",
   "title": "Design System: Pepita",
   "extensions": {
     "colorMeta": {
@@ -214,15 +214,15 @@
     "typographyMeta": {
       "display": {
         "displayName": "Display",
-        "purpose": "Onboarding step titles and the printed report's title."
+        "purpose": "The screen title in the header (h1) and the printed report's title."
       },
       "headline": {
         "displayName": "Headline",
-        "purpose": "Section headings (h2), diagnosis and milestone titles."
+        "purpose": "Section headings (h2) inside screens, onboarding step titles, diagnosis and milestone titles; always through `SectionHeading`."
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Screen title, habit names, the vote sentence, celebration toast."
+        "purpose": "Habit names, the vote sentence, the celebration toast (at 700)."
       },
       "body": {
         "displayName": "Body",
@@ -245,7 +245,7 @@
       {
         "name": "toast-lift",
         "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
-        "purpose": "The bottom \"+1 vote\" celebration."
+        "purpose": "The bottom floating bars (\"+1 vote\", \"Check-in removed · Redo\", a logged failure) and the bottom sheet."
       },
       {
         "name": "milestone-lift",
@@ -311,8 +311,8 @@
       },
       {
         "name": "celebrate-in",
-        "value": "fade-in + zoom-in-90 + slide-in-from-bottom-4 (tw-animate-css, 150ms)",
-        "purpose": "\"+1 vote\" toast entrance, motion-safe only."
+        "value": "y 16px + scale 0.9 + opacity; enter 220ms, exit 100ms, ease-out (`appear()`)",
+        "purpose": "\"+1 vote\" toast entrance and exit; opacity only with reduced motion."
       },
       {
         "name": "milestone-in",
@@ -321,13 +321,48 @@
       },
       {
         "name": "hold-ring-draw",
-        "value": "stroke-dashoffset 380ms linear, 120ms delay (opacity snaps on in 1ms)",
+        "value": "stroke-dashoffset linear over LONG_PRESS_MS − 120ms (380ms), after a 120ms delay; opacity snaps on in 1ms",
         "purpose": "Ring drawn over the habit circle while holding for the full version; it closes as the check-in is logged. Reduced motion: the whole ring fades in over 380ms instead."
       },
       {
         "name": "hold-ring-retract",
-        "value": "stroke-dashoffset + opacity 100ms ease-out (`--motion-fast`)",
+        "value": "stroke-dashoffset + opacity, `--motion-fast` (100ms) ease-out",
         "purpose": "Ring retracts when the hold is released early."
+      },
+      {
+        "name": "overlay-appear",
+        "value": "opacity + a small offset (sheet y 32px, dialog scale 0.95, failure bar y 16px); enter 220ms, exit 100ms, ease-out (`appear()`)",
+        "purpose": "Bottom sheet, confirm dialog and floating bars arriving and leaving; focus returns as soon as they start leaving. Opacity only with reduced motion."
+      },
+      {
+        "name": "collapse-item",
+        "value": "height + opacity, ease-in-out; in 220ms, away 100ms (`collapse()`)",
+        "purpose": "Items that grow in and fold away (diagnosis cards, a card's recovery line) so what's below glides; height jumps with reduced motion."
+      },
+      {
+        "name": "header-title-fade",
+        "value": "opacity 0 to 1, 220ms ease-out",
+        "purpose": "The arriving screen's title in the header; the leaving one gives the slot up at once (one h1). None on first load."
+      },
+      {
+        "name": "progress-glide",
+        "value": "width, `--motion-slow` (340ms) ease-out",
+        "purpose": "The wizard's progress bar moving to its new length; instant with reduced motion."
+      },
+      {
+        "name": "swipe-back",
+        "value": "follows the finger (x) over a black dim up to 20%; commit past 35% width or > 500px/s; spring back bounce 0 over 340ms; lock after 10px when dx > 1.5 × dy",
+        "purpose": "Rightward touch drag anywhere on a screen whose header has a back does that back (`useSwipeBack`, `SWIPE_*` in `lib/motion`). Reduced motion: still follows, settles with a 100ms fade."
+      },
+      {
+        "name": "skeleton-pulse",
+        "value": "fade in after 150ms delay, then pulse (`animate-pulse`)",
+        "purpose": "`ScreenSkeleton` while a screen's code or data loads, so fast loads don't flash; static with reduced motion."
+      },
+      {
+        "name": "haptics",
+        "value": "minimum 10ms, full 20ms, milestone 15/60/15 (`haptic()` in `lib/haptics`)",
+        "purpose": "Android only, and only for a vote: never navigation, ordinary buttons, undo or the swipe back. No-op without the vibration API."
       }
     ],
     "breakpoints": [
@@ -352,7 +387,7 @@
       "refersTo": "button-primary",
       "description": "The single next step on a view.",
       "html": "<button class=\"ds-btn-primary\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14M12 5v14\"/></svg>New habit</button>",
-      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border: none; border-radius: 10px; font: 600 1rem/1.5rem \"Nunito Variable\", ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: background-color 150ms; background: var(--primary); color: var(--primary-foreground); } .ds-btn-primary:hover { background: color-mix(in srgb, var(--primary) 90%, transparent); } .ds-btn-primary:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }"
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border: none; border-radius: 10px; font: 600 1rem/1.5rem \"Nunito Variable\", ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: color var(--motion-fast) var(--motion-ease-out), background-color var(--motion-fast) var(--motion-ease-out), border-color var(--motion-fast) var(--motion-ease-out), scale var(--motion-fast) var(--motion-ease-out); background: var(--primary); color: var(--primary-foreground); } .ds-btn-primary:hover { background: color-mix(in srgb, var(--primary) 90%, transparent); } .ds-btn-primary:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; } .ds-btn-primary:active { scale: 0.97; background: color-mix(in srgb, var(--primary), var(--foreground) 15%); } @media (prefers-reduced-motion: reduce) { .ds-btn-primary:active { scale: none; } }"
     },
     {
       "name": "Secondary Button",
@@ -360,7 +395,7 @@
       "refersTo": "button-secondary",
       "description": "Alternatives, and \"New habit\" on Today (Today has no filled primary).",
       "html": "<button class=\"ds-btn-secondary\">New habit</button>",
-      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border: none; border-radius: 10px; font: 600 1rem/1.5rem \"Nunito Variable\", ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: background-color 150ms; background: var(--secondary); color: var(--secondary-foreground); } .ds-btn-secondary:hover { background: color-mix(in srgb, var(--secondary) 80%, transparent); } .ds-btn-secondary:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }"
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border: none; border-radius: 10px; font: 600 1rem/1.5rem \"Nunito Variable\", ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: color var(--motion-fast) var(--motion-ease-out), background-color var(--motion-fast) var(--motion-ease-out), border-color var(--motion-fast) var(--motion-ease-out), scale var(--motion-fast) var(--motion-ease-out); background: var(--secondary); color: var(--secondary-foreground); } .ds-btn-secondary:hover { background: color-mix(in srgb, var(--secondary) 80%, transparent); } .ds-btn-secondary:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; } .ds-btn-secondary:active { scale: 0.97; background: color-mix(in srgb, var(--secondary), var(--foreground) 15%); } @media (prefers-reduced-motion: reduce) { .ds-btn-secondary:active { scale: none; } }"
     },
     {
       "name": "Ghost Button",
@@ -368,7 +403,7 @@
       "refersTo": "button-ghost",
       "description": "Menu items, icon buttons, cancel, and Today's bottom navigation.",
       "html": "<button class=\"ds-btn-ghost\">Not now</button>",
-      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border: none; border-radius: 10px; font: 600 1rem/1.5rem \"Nunito Variable\", ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: background-color 150ms; background: transparent; color: var(--foreground); } .ds-btn-ghost:hover { background: var(--accent); color: var(--accent-foreground); } .ds-btn-ghost:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }"
+      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border: none; border-radius: 10px; font: 600 1rem/1.5rem \"Nunito Variable\", ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: color var(--motion-fast) var(--motion-ease-out), background-color var(--motion-fast) var(--motion-ease-out), border-color var(--motion-fast) var(--motion-ease-out), scale var(--motion-fast) var(--motion-ease-out); background: transparent; color: var(--foreground); } .ds-btn-ghost:hover { background: var(--accent); color: var(--accent-foreground); } .ds-btn-ghost:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; } .ds-btn-ghost:active { scale: 0.97; background: color-mix(in srgb, var(--accent), var(--foreground) 15%); } @media (prefers-reduced-motion: reduce) { .ds-btn-ghost:active { scale: none; } }"
     },
     {
       "name": "Text Field",
@@ -381,9 +416,9 @@
     {
       "name": "Header",
       "kind": "nav",
-      "description": "Compact screen header: back, title, settings.",
+      "description": "Compact 56px screen header: back chevron (Cricket Green), the screen title as the h1 in Display, settings. Follows the finger during a swipe back.",
       "html": "<header class=\"ds-header\"><div class=\"ds-header-start\"><button class=\"ds-icon\" aria-label=\"Back to Today\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"m15 18-6-6 6-6\"/></svg></button><h1 class=\"ds-header-title\">Read every day</h1></div><button class=\"ds-icon ds-icon-plain\" aria-label=\"Settings\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1\"/></svg></button></header>",
-      "css": ".ds-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 56px; padding: 8px 0; } .ds-header-start { display: flex; align-items: center; gap: 4px; } .ds-header-title { margin: 0; font: 600 1.125rem/1.75rem \"Nunito Variable\", ui-sans-serif, sans-serif; color: var(--foreground); } .ds-icon { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin-left: -12px; border: none; border-radius: 10px; background: transparent; color: var(--primary); cursor: pointer; } .ds-icon-plain { margin-left: 0; color: var(--foreground); } .ds-icon:hover { background: var(--accent); } .ds-icon:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }"
+      "css": ".ds-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 56px; padding: 8px 0; } .ds-header-start { display: flex; align-items: center; gap: 4px; } .ds-header-title { margin: 0; font: 700 1.5rem/2rem \"Nunito Variable\", ui-sans-serif, sans-serif; color: var(--foreground); } .ds-icon { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin-left: -12px; border: none; border-radius: 10px; background: transparent; color: var(--primary); cursor: pointer; } .ds-icon-plain { margin-left: 0; color: var(--foreground); } .ds-icon:hover { background: var(--accent); } .ds-icon:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }"
     },
     {
       "name": "Habit Card",
@@ -391,29 +426,29 @@
       "refersTo": "habit-card",
       "description": "Tap = minimum version, long press = full (a ring draws while holding). Intention phrase or minimum version, never both; named by the habit alone. Signature component.",
       "html": "<button class=\"ds-habit\" aria-pressed=\"false\"><span class=\"ds-habit-check\"><svg class=\"ds-habit-ring\" viewBox=\"0 0 40 40\" aria-hidden=\"true\"><circle cx=\"20\" cy=\"20\" r=\"19\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" pathLength=\"1\" stroke-dasharray=\"1\"/></svg></span><span class=\"ds-habit-body\"><span class=\"ds-habit-name\">Read</span><span>After pouring my coffee, in the kitchen: read 1 page</span><span class=\"ds-habit-meta\">I'm a reader · Tap: minimum · Hold: full</span><span class=\"ds-habit-streak\">Streak 6 · best 22</span></span></button>",
-      "css": ".ds-habit { display: flex; align-items: center; gap: 16px; min-height: 64px; width: 100%; padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--card-foreground); text-align: left; font: 400 1rem/1.5rem \"Nunito Variable\", ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: background-color 150ms; touch-action: manipulation; user-select: none; } .ds-habit:hover { background: var(--muted); } .ds-habit:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; } .ds-habit-check { position: relative; flex-shrink: 0; width: 40px; height: 40px; border: 2px solid var(--input); border-radius: 9999px; } .ds-habit-ring { position: absolute; inset: -2px; width: 40px; height: 40px; rotate: -90deg; color: var(--primary); pointer-events: none; } .ds-habit-ring circle { stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset 150ms ease-out, opacity 150ms ease-out; } .ds-habit:active .ds-habit-ring circle { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset 380ms linear 120ms, opacity 1ms linear 120ms; } @media (prefers-reduced-motion: reduce) { .ds-habit-ring circle { stroke-dashoffset: 0; } .ds-habit:active .ds-habit-ring circle { transition: opacity 380ms linear 120ms; } } .ds-habit-body { display: grid; min-width: 0; color: var(--foreground); } .ds-habit-name { font-size: 1.125rem; font-weight: 600; line-height: 1.75rem; } .ds-habit-meta { font-size: 0.875rem; line-height: 1.25rem; color: var(--muted-foreground); } .ds-habit-streak { font-size: 0.75rem; line-height: 1rem; color: var(--muted-foreground); }"
+      "css": ".ds-habit { display: flex; align-items: center; gap: 16px; min-height: 64px; width: 100%; padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--card-foreground); text-align: left; font: 400 1rem/1.5rem \"Nunito Variable\", ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: color var(--motion-fast) var(--motion-ease-out), background-color var(--motion-fast) var(--motion-ease-out), border-color var(--motion-fast) var(--motion-ease-out), scale var(--motion-fast) var(--motion-ease-out); touch-action: manipulation; user-select: none; } .ds-habit:hover { background: var(--muted); } .ds-habit:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; } .ds-habit-check { position: relative; flex-shrink: 0; width: 40px; height: 40px; border: 2px solid var(--input); border-radius: 9999px; } .ds-habit-ring { position: absolute; inset: -2px; width: 40px; height: 40px; rotate: -90deg; color: var(--primary); pointer-events: none; } .ds-habit-ring circle { stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset var(--motion-fast) var(--motion-ease-out), opacity var(--motion-fast) var(--motion-ease-out); } .ds-habit:active .ds-habit-ring circle { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset 380ms linear 120ms, opacity 1ms linear 120ms; } @media (prefers-reduced-motion: reduce) { .ds-habit-ring circle { stroke-dashoffset: 0; } .ds-habit:active .ds-habit-ring circle { transition: opacity 380ms linear 120ms; } } .ds-habit-body { display: grid; min-width: 0; color: var(--foreground); } .ds-habit-name { font-size: 1.125rem; font-weight: 600; line-height: 1.75rem; } .ds-habit-meta { font-size: 0.875rem; line-height: 1.25rem; color: var(--muted-foreground); } .ds-habit-streak { font-size: 0.75rem; line-height: 1rem; color: var(--muted-foreground); } .ds-habit:active { scale: 0.97; background: color-mix(in srgb, var(--card), var(--foreground) 15%); } @media (prefers-reduced-motion: reduce) { .ds-habit:active { scale: none; } }"
     },
     {
       "name": "Habit Card (done)",
       "kind": "card",
       "refersTo": "habit-card-done",
-      "description": "Done state: moss fill, green border, check, struck-through name. Lines dim instead of disappearing, so the height never changes.",
+      "description": "Done state: moss fill, green border, check (pops in when cast), struck-through name; eases into its fill over the slow step. Lines dim instead of disappearing, so the height never changes.",
       "html": "<button class=\"ds-habit-done\" aria-pressed=\"true\"><span class=\"ds-done-check\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg></span><span class=\"ds-done-body\"><span class=\"ds-done-name\"><span>Read</span></span><span>After pouring my coffee, in the kitchen</span><span class=\"ds-done-meta\">I'm a reader · Done (minimum)</span></span></button>",
-      "css": ".ds-habit-done { display: flex; align-items: center; gap: 16px; min-height: 64px; width: 100%; padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--card-foreground); text-align: left; font: 400 1rem/1.5rem \"Nunito Variable\", ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: background-color 150ms; border-color: var(--primary); background: var(--accent); } .ds-habit-done:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; } .ds-done-check { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 40px; height: 40px; border: 2px solid var(--primary); border-radius: 9999px; background: var(--primary); color: var(--primary-foreground); } .ds-done-body { display: grid; min-width: 0; color: var(--muted-foreground); } .ds-done-name { font-size: 1.125rem; font-weight: 600; line-height: 1.75rem; } .ds-done-name span { background: linear-gradient(currentColor, currentColor) 0 55% / 100% 2px no-repeat; } .ds-done-meta { font-size: 0.875rem; line-height: 1.25rem; }"
+      "css": ".ds-habit-done { display: flex; align-items: center; gap: 16px; min-height: 64px; width: 100%; padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--card-foreground); text-align: left; font: 400 1rem/1.5rem \"Nunito Variable\", ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: background-color var(--motion-slow) var(--motion-ease-out), border-color var(--motion-slow) var(--motion-ease-out), scale var(--motion-fast) var(--motion-ease-out); border-color: var(--primary); background: var(--accent); } .ds-habit-done:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; } .ds-done-check { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 40px; height: 40px; border: 2px solid var(--primary); border-radius: 9999px; background: var(--primary); color: var(--primary-foreground); } .ds-done-body { display: grid; min-width: 0; color: var(--muted-foreground); } .ds-done-name { font-size: 1.125rem; font-weight: 600; line-height: 1.75rem; } .ds-done-name span { background: linear-gradient(currentColor, currentColor) 0 55% / 100% 2px no-repeat; } .ds-done-meta { font-size: 0.875rem; line-height: 1.25rem; } .ds-done-check svg { animation: ds-check-pop var(--motion-base) var(--motion-ease-out); } @keyframes ds-check-pop { from { scale: 0.5; } } @media (prefers-reduced-motion: reduce) { .ds-done-check svg { animation: none; } .ds-habit-done { transition-duration: 0s; } }"
     },
     {
       "name": "Habit Card (recovery)",
       "kind": "card",
       "description": "After a failure: thick green border and a minimum-version suggestion.",
       "html": "<button class=\"ds-habit-rec\" aria-pressed=\"false\"><span class=\"ds-rec-check\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/></svg></span><span class=\"ds-rec-body\"><span class=\"ds-rec-name\">Walk</span><span class=\"ds-rec-hint\">Never miss twice: the minimum version is enough today</span><span class=\"ds-rec-meta\">I'm active · Pending</span></span></button>",
-      "css": ".ds-habit-rec { display: flex; align-items: center; gap: 16px; min-height: 64px; width: 100%; padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--card-foreground); text-align: left; font: 400 1rem/1.5rem \"Nunito Variable\", ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: background-color 150ms; border: 2px solid var(--primary); } .ds-habit-rec:hover { background: var(--muted); } .ds-habit-rec:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; } .ds-rec-check { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 40px; height: 40px; border: 2px solid var(--input); border-radius: 9999px; color: transparent; } .ds-rec-body { display: grid; min-width: 0; color: var(--foreground); } .ds-rec-name { font-size: 1.125rem; font-weight: 600; line-height: 1.75rem; } .ds-rec-hint { font-size: 0.875rem; font-weight: 600; line-height: 1.25rem; color: var(--primary); } .ds-rec-meta { font-size: 0.875rem; line-height: 1.25rem; color: var(--muted-foreground); }"
+      "css": ".ds-habit-rec { display: flex; align-items: center; gap: 16px; min-height: 64px; width: 100%; padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--card-foreground); text-align: left; font: 400 1rem/1.5rem \"Nunito Variable\", ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: color var(--motion-fast) var(--motion-ease-out), background-color var(--motion-fast) var(--motion-ease-out), border-color var(--motion-fast) var(--motion-ease-out), scale var(--motion-fast) var(--motion-ease-out); border: 2px solid var(--primary); } .ds-habit-rec:hover { background: var(--muted); } .ds-habit-rec:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; } .ds-rec-check { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 40px; height: 40px; border: 2px solid var(--input); border-radius: 9999px; color: transparent; } .ds-rec-body { display: grid; min-width: 0; color: var(--foreground); } .ds-rec-name { font-size: 1.125rem; font-weight: 600; line-height: 1.75rem; } .ds-rec-hint { font-size: 0.875rem; font-weight: 600; line-height: 1.25rem; color: var(--primary); } .ds-rec-meta { font-size: 0.875rem; line-height: 1.25rem; color: var(--muted-foreground); } .ds-habit-rec:active { scale: 0.97; background: color-mix(in srgb, var(--card), var(--foreground) 15%); } @media (prefers-reduced-motion: reduce) { .ds-habit-rec:active { scale: none; } }"
     },
     {
       "name": "Identity Chip",
       "kind": "chip",
-      "description": "Today's identity filter. Each chip carries that identity's vote total; selected = foreground border, wash fill and a check (not green).",
+      "description": "Today's identity filter. Each chip carries that identity's vote total; selected = 2px Cricket Green edge on Moss Glow plus a check (`selected`), never a ring.",
       "html": "<div class=\"ds-chips\" role=\"group\" aria-label=\"Show habits for\"><button class=\"ds-chip\" aria-pressed=\"true\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg>All</button><button class=\"ds-chip\" aria-pressed=\"false\">General <span class=\"ds-chip-n\">240</span></button><button class=\"ds-chip\" aria-pressed=\"false\">A reader <span class=\"ds-chip-n\">72</span></button></div>",
-      "css": ".ds-chips { display: flex; flex-wrap: wrap; gap: 8px; } .ds-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 16px; border: 1px solid var(--border); border-radius: 9999px; background: transparent; color: var(--muted-foreground); text-align: left; font: 600 0.875rem/1.25rem \"Nunito Variable\", ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: background-color 150ms, color 150ms; } .ds-chip:hover { background: color-mix(in srgb, var(--secondary) 60%, transparent); color: var(--foreground); } .ds-chip[aria-pressed=\"true\"] { border-color: var(--primary); background: var(--accent); box-shadow: inset 0 0 0 1px var(--primary); color: var(--foreground); } .ds-chip:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; } .ds-chip-n { font-weight: 400; font-variant-numeric: tabular-nums; }"
+      "css": ".ds-chips { display: flex; flex-wrap: wrap; gap: 8px; } .ds-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 16px; border: 1px solid var(--border); border-radius: 9999px; background: transparent; color: var(--muted-foreground); text-align: left; font: 600 0.875rem/1.25rem \"Nunito Variable\", ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: color var(--motion-fast) var(--motion-ease-out), background-color var(--motion-fast) var(--motion-ease-out), border-color var(--motion-fast) var(--motion-ease-out), scale var(--motion-fast) var(--motion-ease-out); } .ds-chip:hover { background: color-mix(in srgb, var(--secondary) 60%, transparent); color: var(--foreground); } .ds-chip[aria-pressed=\"true\"] { border-color: var(--primary); background: var(--accent); box-shadow: inset 0 0 0 1px var(--primary); color: var(--foreground); } .ds-chip:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; } .ds-chip-n { font-weight: 400; font-variant-numeric: tabular-nums; } .ds-chip:active { scale: 0.97; background: color-mix(in srgb, var(--secondary), var(--foreground) 15%); } @media (prefers-reduced-motion: reduce) { .ds-chip:active { scale: none; } }"
     },
     {
       "name": "Pepita Notes",
@@ -428,7 +463,23 @@
       "refersTo": "celebration-toast",
       "description": "\"+1 vote · identity\" after a log. Floating, auto-dismisses.",
       "html": "<div class=\"ds-toast\" role=\"status\"><span class=\"ds-toast-text\">+1 vote · I'm a reader</span><button class=\"ds-toast-btn\">Add note</button></div>",
-      "css": ".ds-toast { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 12px 12px 16px; border-radius: 12px; background: var(--primary); color: var(--primary-foreground); box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1); font-family: \"Nunito Variable\", ui-sans-serif, sans-serif; } .ds-toast-text { font-size: 1.125rem; font-weight: 700; } .ds-toast-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border: none; border-radius: 10px; font: 600 1rem/1.5rem \"Nunito Variable\", ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: background-color 150ms; background: var(--secondary); color: var(--secondary-foreground); } .ds-toast-btn:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }"
+      "css": ".ds-toast { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 12px 12px 16px; border-radius: 12px; background: var(--primary); color: var(--primary-foreground); box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1); font-family: \"Nunito Variable\", ui-sans-serif, sans-serif; } .ds-toast-text { font-size: 1.125rem; font-weight: 700; } .ds-toast-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border: none; border-radius: 10px; font: 600 1rem/1.5rem \"Nunito Variable\", ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: color var(--motion-fast) var(--motion-ease-out), background-color var(--motion-fast) var(--motion-ease-out), border-color var(--motion-fast) var(--motion-ease-out), scale var(--motion-fast) var(--motion-ease-out); background: var(--secondary); color: var(--secondary-foreground); } .ds-toast-btn:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; } .ds-toast-btn:active { scale: 0.97; background: color-mix(in srgb, var(--secondary), var(--foreground) 15%); } @media (prefers-reduced-motion: reduce) { .ds-toast-btn:active { scale: none; } }"
+    },
+    {
+      "name": "Destructive Button",
+      "kind": "button",
+      "refersTo": "button-destructive",
+      "description": "Only to confirm destroying data (deleting a habit, replacing all data); never for a failure. The way into it is the ghost variant: red text and outline, no fill.",
+      "html": "<div class=\"ds-row\"><button class=\"ds-btn-danger-ghost\">Delete habit</button><button class=\"ds-btn-danger\">Delete</button></div>",
+      "css": ".ds-row { display: flex; flex-wrap: wrap; gap: 8px; } .ds-btn-danger { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 10px; font: 600 1rem/1.5rem \"Nunito Variable\", ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: color var(--motion-fast) var(--motion-ease-out), background-color var(--motion-fast) var(--motion-ease-out), border-color var(--motion-fast) var(--motion-ease-out), scale var(--motion-fast) var(--motion-ease-out); border: none; background: var(--destructive); color: var(--destructive-foreground); } .ds-btn-danger:hover { background: color-mix(in srgb, var(--destructive) 90%, transparent); } .ds-btn-danger-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 10px; font: 600 1rem/1.5rem \"Nunito Variable\", ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: color var(--motion-fast) var(--motion-ease-out), background-color var(--motion-fast) var(--motion-ease-out), border-color var(--motion-fast) var(--motion-ease-out), scale var(--motion-fast) var(--motion-ease-out); border: 1px solid var(--destructive); background: transparent; color: var(--destructive); } .ds-btn-danger-ghost:hover { background: color-mix(in srgb, var(--destructive) 10%, transparent); } .ds-btn-danger-ghost:active { background: color-mix(in srgb, var(--destructive) 20%, transparent); } .ds-btn-danger:active { scale: 0.97; background: color-mix(in srgb, var(--destructive), var(--foreground) 15%); } .ds-btn-danger-ghost:active { scale: 0.97; } @media (prefers-reduced-motion: reduce) { .ds-btn-danger:active, .ds-btn-danger-ghost:active { scale: none; } } .ds-btn-danger:focus-visible, .ds-btn-danger-ghost:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }"
+    },
+    {
+      "name": "Bottom Sheet",
+      "kind": "custom",
+      "refersTo": null,
+      "description": "Native modal dialog docked to the bottom of the column: 16px top corners, max 85% tall, title and a 44px Close, groups under a small label. Floats, so it takes the toast lift and slides up.",
+      "html": "<div class=\"ds-sheet\" role=\"dialog\" aria-labelledby=\"ds-sheet-t\"><div class=\"ds-sheet-head\"><h2 id=\"ds-sheet-t\">Read 10 pages</h2><button class=\"ds-sheet-close\" aria-label=\"Close\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18M6 6l12 12\"/></svg></button></div><p class=\"ds-sheet-label\">Log</p><button class=\"ds-sheet-item\">Minimum version</button><button class=\"ds-sheet-item\">Full version</button></div>",
+      "css": ".ds-sheet { max-width: 448px; max-height: 85dvh; overflow-y: auto; margin: 0 auto; border: 1px solid var(--border); border-bottom: 0; border-radius: 16px 16px 0 0; background: var(--card); color: var(--card-foreground); font-family: \"Nunito Variable\", ui-sans-serif, system-ui, sans-serif; padding: 0 8px 16px; box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1); } @media (prefers-reduced-motion: no-preference) { .ds-sheet { animation: ds-sheet-in var(--motion-base) var(--motion-ease-out); } @keyframes ds-sheet-in { from { opacity: 0; translate: 0 32px; } } } .ds-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0 8px 8px; } .ds-sheet-head h2 { margin: 0; font-size: 1.25rem; line-height: 1.75rem; font-weight: 700; } .ds-sheet-close { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: none; border-radius: 10px; background: transparent; color: var(--foreground); cursor: pointer; transition: color var(--motion-fast) var(--motion-ease-out), background-color var(--motion-fast) var(--motion-ease-out), border-color var(--motion-fast) var(--motion-ease-out), scale var(--motion-fast) var(--motion-ease-out); } .ds-sheet-close:hover { background: var(--accent); } .ds-sheet-label { margin: 8px 8px 4px; font-size: 0.875rem; line-height: 1.25rem; color: var(--muted-foreground); } .ds-sheet-item { display: flex; align-items: center; width: 100%; min-height: 44px; padding: 0 8px; border: none; border-radius: 10px; background: transparent; color: var(--foreground); font: 600 1rem/1.5rem \"Nunito Variable\", ui-sans-serif, system-ui, sans-serif; text-align: left; cursor: pointer; transition: color var(--motion-fast) var(--motion-ease-out), background-color var(--motion-fast) var(--motion-ease-out), border-color var(--motion-fast) var(--motion-ease-out), scale var(--motion-fast) var(--motion-ease-out); } .ds-sheet-item:hover { background: var(--accent); } .ds-sheet-item:active, .ds-sheet-close:active { scale: 0.97; background: color-mix(in srgb, var(--accent), var(--foreground) 15%); } @media (prefers-reduced-motion: reduce) { .ds-sheet-item:active, .ds-sheet-close:active { scale: none; } } .ds-sheet-item:focus-visible, .ds-sheet-close:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }"
     }
   ],
   "narrative": {
@@ -438,7 +489,7 @@
       "One centered column (448px max) on cream paper, 16px side gutters.",
       "A single accent, Cricket Green, reserved for done, recovery, primary action and focus.",
       "Flat surfaces separated by hairline borders; shadows only on floating celebrations.",
-      "Every interactive target at least 44px; focus is always a visible 3px ring.",
+      "Every interactive target at least 44px; focus is always a visible 3px ring, and only focus is a ring: selection is a green edge on Moss Glow.",
       "State is never color alone: recovery adds a thicker border and a sentence, a relapse adds a dashed border.",
       "Light and dark follow the system; print is always light."
     ],
@@ -471,10 +522,12 @@
     ],
     "dos": [
       "Do keep every tap target at least 44px and every focus ring visible (3px Cricket Green).",
+      "Do mark what's selected with a 2px Cricket Green edge on Moss Glow; a ring only ever means focus.",
       "Do pair every state color with a second signal: border weight, dashed border, an icon or a sentence.",
       "Do keep Cricket Green for done, recovery, the primary action and focus (The One Voice Rule).",
       "Do use theme tokens for every color so light, dark and print stay correct; charts take `currentColor` from Cricket Green.",
       "Do keep motion to acknowledgement and spatial orientation, nothing decorative (no bounce, parallax or flourish), at most 700ms, from the motion tokens, and wrapped for reduced motion (`motion-safe` / `motion-reduce`).",
+      "Do vibrate only for a vote, through `haptic()`: minimum 10ms, full 20ms, milestone 15/60/15; never on navigation, buttons or undo.",
       "Do write all copy in sentence case, short, in Pepita's voice."
     ],
     "donts": [
