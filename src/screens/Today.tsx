@@ -183,7 +183,7 @@ export default function TodayScreen() {
 
       <section aria-label={t('today.list')} className="space-y-4">
         {active.length > 1 && (
-          <label className="-mt-2 flex min-h-11 items-center justify-end gap-1 text-sm text-muted-foreground">
+          <label className="-mt-9 mb-1 flex min-h-11 items-center justify-end gap-1 text-sm text-muted-foreground">
             <span>{t('identities.filter')}</span>
             <span className="relative inline-flex items-center">
               <select
