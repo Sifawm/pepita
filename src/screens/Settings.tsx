@@ -1,3 +1,4 @@
+import { Archive } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { GlobalPause } from '@/components/Pauses'
@@ -77,6 +78,14 @@ export default function SettingsScreen() {
       <GlobalPause />
       <RemindersSection />
       <BackupSection />
+      <section aria-labelledby="archived-title" className="space-y-4">
+        <SectionHeading id="archived-title">{t('archived.title')}</SectionHeading>
+        <p className="text-muted-foreground">{t('archived.intro')}</p>
+        <Link to="/archived" className={buttonVariants({ variant: 'secondary', className: 'w-full' })}>
+          <Archive aria-hidden />
+          {t('archived.open')}
+        </Link>
+      </section>
       <section aria-labelledby="onboarding" className="space-y-4">
         <SectionHeading id="onboarding">
           {t('onboarding.title')}

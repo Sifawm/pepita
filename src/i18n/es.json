@@ -361,7 +361,8 @@
   "archived": {
     "title": "Hábitos archivados",
     "intro": "Descansan aquí con su historial. Sus votos siguen contando.",
-    "empty": "No tienes hábitos archivados."
+    "empty": "No tienes hábitos archivados.",
+    "open": "Ver hábitos archivados"
   },
   "pauses": {
     "reason": "Motivo (si quieres)",

@@ -1,6 +1,6 @@
 import { liveQuery } from 'dexie'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Archive, ChevronDown, CirclePause, NotebookPen, Plus, Sparkles, Users } from 'lucide-react'
+import { ChevronDown, CirclePause, NotebookPen, Plus, Sparkles, Users } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useSearchParams } from 'react-router'
@@ -93,6 +93,10 @@ function useLogs(habitIds: string[] | undefined): Log[] | undefined {
   return logs
 }
 
+/** A destination in Today's bottom bar: a 32px icon box over its name, top-aligned so every name starts on the same line. */
+const tab =
+  'flex min-h-14 flex-col items-center justify-start gap-0.5 pt-1 rounded-md px-1 text-center text-xs leading-tight font-semibold text-muted-foreground outline-none hover:text-foreground focus-visible:focus-ring active:text-foreground'
+
 export default function TodayScreen() {
   const { t, i18n } = useTranslation()
   const settings = useSettings()
@@ -162,8 +166,8 @@ export default function TodayScreen() {
   const more = suggestions.length > 0 || backup || !!today.globalPause
 
   return (
-    // Bottom room for the "+1 vote" toast: it never covers the last link.
-    <div className="space-y-8 pb-20">
+    // Bottom room for the bar and the "+1 vote" toast above it: neither covers the last link.
+    <div className="space-y-8 pb-36">
       <ScreenHeader title={`${t('today.title')}, ${headingDate}`} />
       <header>
         {/* Not a live region: the "+1 vote" toast already announces each check-in. The big number is today's, the one a tap moves;
@@ -271,43 +275,42 @@ export default function TodayScreen() {
         </details>
       )}
 
+      {/* Always at hand, however long the list: the two places Today leads to and a new habit, by the thumb. */}
       {today.habits.length > 0 && (
-        <div className="flex flex-col gap-3">
-          <Link to={filter ? `/new?identity=${filter.id}` : '/new'} className={cn(buttonVariants({ variant: 'secondary' }), 'w-full')}>
-            <Plus aria-hidden />
-            {t('today.new')}
-          </Link>
-          {/* Always the same three: a destination that comes and goes with the data can't be learned. */}
-          <div className="grid grid-cols-3 gap-3">
-            <Link
-              to="/identities"
-              className={cn(buttonVariants({ variant: 'ghost' }), 'flex h-auto flex-col gap-1 py-2.5')}
-            >
-              <Users aria-hidden className="size-6" />
-              <span className="text-xs">{t('identities.title')}</span>
+        <nav aria-label={t('today.title')} className="fixed inset-x-0 bottom-0 z-10 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm print:hidden">
+          <div className="mx-auto grid max-w-md grid-cols-3 gap-1 px-2 py-1.5">
+            <Link to="/identities" className={tab}>
+              <span className="grid size-8 place-items-center">
+                <Users aria-hidden className="size-6" />
+              </span>
+              {t('identities.title')}
             </Link>
-            <Link
-              to="/review"
-              className={cn(buttonVariants({ variant: 'ghost' }), 'flex h-auto flex-col gap-1 py-2.5')}
-            >
-              <NotebookPen aria-hidden className="size-6" />
-              <span className="text-xs">{t('review.title')}</span>
+            <Link to="/review" className={tab}>
+              <span className="grid size-8 place-items-center">
+                <NotebookPen aria-hidden className="size-6" />
+              </span>
+              {t('review.title')}
             </Link>
-            <Link
-              to="/archived"
-              className={cn(buttonVariants({ variant: 'ghost' }), 'flex h-auto flex-col gap-1 py-2.5')}
-            >
-              <Archive aria-hidden className="size-6" />
-              <span className="text-xs">{t('archived.title')}</span>
+            <Link to={filter ? `/new?identity=${filter.id}` : '/new'} className={cn(tab, 'group text-primary hover:text-primary')}>
+              <span className="grid size-8 place-items-center rounded-full bg-primary text-primary-foreground pressable group-active:scale-[0.94]">
+                <Plus aria-hidden className="size-5" />
+              </span>
+              {t('today.new')}
             </Link>
           </div>
-        </div>
+        </nav>
       )}
 
       {/* The floating layers share one stack at the bottom, by the thumb: the milestone above the "+1 vote" toast,
           and neither over the votes they celebrate. The stack is capped to the screen; with large text the milestone
           shrinks and scrolls inside, the toast keeps its size. */}
-      <div className="pointer-events-none fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 mx-auto flex max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] max-w-md flex-col gap-2">
+      <div
+        className={cn(
+          'pointer-events-none fixed inset-x-4 z-20 mx-auto flex max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] max-w-md flex-col gap-2',
+          // Above the bottom bar when it's there.
+          today.habits.length > 0 ? 'bottom-[calc(env(safe-area-inset-bottom)+5rem)]' : 'bottom-[max(1rem,env(safe-area-inset-bottom))]',
+        )}
+      >
         <MilestoneCelebration summaries={summaries} />
         <Celebration
           text={celebration?.text}

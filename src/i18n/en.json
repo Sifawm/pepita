@@ -361,7 +361,8 @@
   "archived": {
     "title": "Archived habits",
     "intro": "They rest here with their history. Their votes still count.",
-    "empty": "You have no archived habits."
+    "empty": "You have no archived habits.",
+    "open": "See archived habits"
   },
   "pauses": {
     "reason": "Reason (if you like)",
