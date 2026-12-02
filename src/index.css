@@ -75,6 +75,15 @@
   }
 }
 
+/*
+ * Where the page starts at the top. Under a notch (installed on iOS, `viewport-fit=cover`) it's the safe area plus a
+ * gap: iOS 26 blurs the edge of the page a bit past the status bar, and the header's title would sit in that blur.
+ * No inset, no gap (`min` with a zero inset is zero).
+ */
+:root {
+  --page-top: calc(env(safe-area-inset-top) + min(1.25rem, env(safe-area-inset-top)));
+}
+
 @theme inline {
   --font-sans: 'Nunito Variable', ui-sans-serif, system-ui, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);

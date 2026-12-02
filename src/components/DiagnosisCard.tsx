@@ -115,7 +115,7 @@ export function DiagnosisList({ items, bell = false }: { items: Item[]; bell?: b
                 id={popoverId}
                 popover="auto"
                 aria-label={t('diagnosis.notices')}
-                className="fixed inset-x-4 top-[calc(env(safe-area-inset-top)+3.75rem)] m-0 mx-auto max-h-[calc(100dvh-6rem)] max-w-[26rem] overflow-y-auto rounded-xl border bg-card p-4 text-card-foreground shadow-lg transition-[opacity,translate,display,overlay] transition-discrete duration-(--motion-base) ease-(--motion-ease-out) not-open:opacity-0 motion-safe:not-open:-translate-y-1 starting:open:opacity-0 motion-safe:starting:open:-translate-y-1"
+                className="fixed inset-x-4 top-[calc(var(--page-top)+3.75rem)] m-0 mx-auto max-h-[calc(100dvh-6rem)] max-w-[26rem] overflow-y-auto rounded-xl border bg-card p-4 text-card-foreground shadow-lg transition-[opacity,translate,display,overlay] transition-discrete duration-(--motion-base) ease-(--motion-ease-out) not-open:opacity-0 motion-safe:not-open:-translate-y-1 starting:open:opacity-0 motion-safe:starting:open:-translate-y-1"
               >
                 <p className="mb-3 flex items-center gap-2 font-bold">
                   <Sparkles aria-hidden className="size-5 text-primary" />

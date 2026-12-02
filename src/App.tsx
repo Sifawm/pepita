@@ -160,8 +160,8 @@ function Layout() {
         {t('app.skip')}
       </a>
       <HeaderSlot.Provider value={slot}>
-        {/* Installed on iOS (`viewport-fit=cover`), the page starts under the status bar: the top inset keeps the header below it. */}
-        <div className="mx-auto max-w-md px-4 pt-[env(safe-area-inset-top)] pb-[calc(2.5rem+env(safe-area-inset-bottom))] print:max-w-none print:p-0">
+        {/* Installed on iOS (`viewport-fit=cover`), the page starts under the status bar: `--page-top` keeps the header below it. */}
+        <div className="mx-auto max-w-md px-4 pt-(--page-top) pb-[calc(2.5rem+env(safe-area-inset-bottom))] print:max-w-none print:p-0">
           <Header onSlot={setSlot} />
           {/* `relative`: the leaving screen is lifted out of the flow onto it, so both screens move at once. */}
           <main id="main" tabIndex={-1} className="relative outline-none">
