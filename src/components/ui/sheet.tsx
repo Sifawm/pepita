@@ -2,18 +2,15 @@ import { X } from 'lucide-react'
 import { m } from 'motion/react'
 import { useId, useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { appear } from '@/components/transitions'
+import { sheetRise } from '@/components/transitions'
 import { Button } from '@/components/ui/button'
 import { SectionHeading } from '@/components/ui/section-heading'
 import { useModal } from '@/components/ui/use-modal'
 
-/** Rises from the thumb, and sinks back to leave. */
-const sheetMotion = appear({ y: 32 })
-
 /**
  * A bottom sheet: the native modal `<dialog>` docked to the bottom of the column, by the thumb, titled by what it acts
  * on. For a set of actions that would otherwise push the list around (a habit's options). Escape, the backdrop and
- * "Close" call `onClose`; the parent closes it by unmounting it (inside an `AnimatePresence`, so it slides out).
+ * "Close" call `onClose`; the parent closes it by unmounting it (inside an `AnimatePresence`, so it sinks back out).
  * Floats, so it's the one sheet with a shadow.
  */
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
@@ -22,8 +19,9 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   const id = useId()
   const modal = useModal(
     ref,
-    sheetMotion,
-    'mx-auto mt-auto mb-0 max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-t-xl border border-b-0 bg-card p-0 text-card-foreground shadow-lg backdrop:bg-black/50',
+    sheetRise,
+    // The backdrop fades in over the sheet's rise (leaving, `sheetRise` fades the dim).
+    'mx-auto mt-auto mb-0 max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-t-xl border border-b-0 bg-card p-0 text-card-foreground shadow-lg backdrop:bg-black/50 backdrop:duration-(--motion-slow)',
   )
   return (
     <m.dialog

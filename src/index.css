@@ -34,6 +34,7 @@
   --motion-slow: 340ms; /* progress and emphasis */
   --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --motion-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --motion-ease-in: cubic-bezier(0.3, 0, 0.8, 0.15); /* leaving the way it came */
 }
 
 @media (prefers-color-scheme: dark) {

@@ -4,7 +4,7 @@ import { cssSeconds, navDirection, type NavDirection } from '@/lib/motion'
 
 type Curve = [number, number, number, number]
 
-let tokens: { fast: number; base: number; slow: number; easeOut: Curve; easeInOut: Curve } | undefined
+let tokens: { fast: number; base: number; slow: number; easeOut: Curve; easeInOut: Curve; easeIn: Curve } | undefined
 
 /**
  * The motion tokens of index.css (`--motion-*`), the one place durations and curves are set, in the units `motion`
@@ -15,7 +15,7 @@ export function motionTokens() {
   const style = getComputedStyle(document.documentElement)
   const seconds = (name: string) => cssSeconds(style.getPropertyValue(`--motion-${name}`))
   const curve = (name: string) => (style.getPropertyValue(`--motion-${name}`).match(/-?[\d.]+/g) ?? []).map(Number) as Curve
-  return (tokens = { fast: seconds('fast'), base: seconds('base'), slow: seconds('slow'), easeOut: curve('ease-out'), easeInOut: curve('ease-in-out') })
+  return (tokens = { fast: seconds('fast'), base: seconds('base'), slow: seconds('slow'), easeOut: curve('ease-out'), easeInOut: curve('ease-in-out'), easeIn: curve('ease-in') })
 }
 
 /** How far a screen or step travels: a hint of direction, not a full-width slide. */
@@ -119,8 +119,26 @@ export function collapse() {
   } as const
 }
 
+/** The page's dim around a leaving dialog (`useModal`'s, the same as its backdrop), at a given strength. */
+const dim = (alpha: number) => `0 0 0 100vmax rgba(0, 0, 0, ${alpha})`
+
 /**
- * Enter/exit for an overlay (sheet, dialog, notice): it fades in from `from` (a few px lower, a little smaller) and goes
+ * A bottom sheet's enter/exit, one the mirror of the other: it rises from below the screen's edge over the slow step,
+ * decelerating, and sinks back the way it came over the base step, accelerating, its dim fading with it. Only its
+ * position moves: it's whole all the way. With reduced motion it fades in and out in place.
+ * Use with `initial="enter" animate="center" exit="exit"` inside an `AnimatePresence`.
+ */
+export const sheetRise: Variants = {
+  enter: () => (reduced() ? { opacity: 0 } : { y: '100%' }),
+  center: () => ({ y: 0, opacity: 1, transition: { duration: motionTokens().slow, ease: motionTokens().easeOut } }),
+  exit: () =>
+    reduced()
+      ? { opacity: 0, transition: exitTransition() }
+      : { y: '100%', boxShadow: [dim(0.5), dim(0)], transition: { duration: motionTokens().base, ease: motionTokens().easeIn } },
+}
+
+/**
+ * Enter/exit for an overlay (dialog, notice): it fades in from `from` (a few px lower, a little smaller) and goes
  * back there to leave, the exit a step shorter. With reduced motion only the opacity changes.
  * Use with `initial="enter" animate="center" exit="exit"` inside an `AnimatePresence`.
  */

@@ -227,14 +227,15 @@ Gently rounded throughout, on a 12px base radius. Controls (buttons, inputs, sel
 Motion answers a touch or says where something went: acknowledgement (a press, a vote, a check-in) and spatial orientation (a screen arriving, a section unfolding). Nothing decorative: no bounces, parallax or flourishes. Nothing lasts over 700ms, and every animation is wrapped for reduced motion, where a movement becomes a short fade or a plain change of color.
 
 ### Tokens
-Five theme-level values in `index.css`, read by CSS and by the JS motion config alike. Never a duration or curve by hand.
+Six theme-level values in `index.css`, read by CSS and by the JS motion config alike. Never a duration or curve by hand.
 - **Fast** (`--motion-fast`, 100ms): press feedback, and exits (a screen or overlay leaving, a section folding away).
 - **Base** (`--motion-base`, 220ms): entrances (screens, steps, overlays) and opening a folding section.
 - **Slow** (`--motion-slow`, 340ms): progress and emphasis (the progress bar, a done card settling).
 - **Ease out** (`--motion-ease-out`, `cubic-bezier(0.22, 1, 0.36, 1)`; Tailwind's `ease-out`): anything arriving or answering.
 - **Ease in-out** (`--motion-ease-in-out`, `cubic-bezier(0.65, 0, 0.35, 1)`; Tailwind's `ease-in-out`): anything that changes size in place (folding).
+- **Ease in** (`--motion-ease-in`, `cubic-bezier(0.3, 0, 0.8, 0.15)`): anything leaving the way it came, speeding up as it goes (the bottom sheet sinking back).
 
-Exits are shorter than entrances: an exit takes a step down the scale from its entrance (screens, overlays, folding and collapsing items all leave over fast).
+Exits are shorter than entrances: an exit takes a step down the scale from its entrance (screens, overlays, folding and collapsing items all leave over fast; the bottom sheet, which rises over slow, sinks over base).
 
 The long press's 500ms is a gesture threshold, not a duration: it lives with the habit card (`LONG_PRESS_MS`), and the hold ring is drawn over exactly that time.
 
@@ -296,7 +297,7 @@ The whole card is the button: **tap logs the minimum version, long press (500ms)
 - **Side actions:** two stacked 44×44px bordered ghost buttons, fixed size at the card's top (they never stretch) (calendar, more options). "More options" opens a bottom sheet titled with the habit that duplicates every gesture as a button, the accessible alternative to the long press: "Log" (minimum, full, note, undo) and "Organize" (edit, skip, pause). Skipping and pausing wait folded behind their own row; the list never moves under the sheet.
 
 ### Bottom Sheet
-`Sheet` (`components/ui/sheet`): the native modal `<dialog>` docked to the bottom of the column, 16px top corners, at most 85% of the screen and scrolling inside, the safe-area inset below. Title on the left, a 44×44 "Close" on the right; Escape, the backdrop and "Close" all close it, and focus goes back to the button that opened it as soon as it starts leaving, not after its exit: the page is usable again at once while the sheet sinks away, closed and inert (`useModal`). Groups (`SheetGroup`) sit under a small Lichen Grey label. It floats, so it takes a shadow and slides up (motion-safe).
+`Sheet` (`components/ui/sheet`): the native modal `<dialog>` docked to the bottom of the column, 16px top corners, at most 85% of the screen and scrolling inside, the safe-area inset below. Title on the left, a 44×44 "Close" on the right; Escape, the backdrop and "Close" all close it, and focus goes back to the button that opened it as soon as it starts leaving, not after its exit: the page is usable again at once while the sheet sinks away, closed and inert (`useModal`). Groups (`SheetGroup`) sit under a small Lichen Grey label. It floats, so it takes a shadow. It rises from below the screen's edge, whole (slow, ease out) as its backdrop fades in, and sinks back the way it came (base, ease in) as the dim fades out; with reduced motion it fades in and out in place (`sheetRise`).
 
 ### Celebration Toast (signature)
 "+1 vote · [identity]" in a Cricket Green bar fixed to the bottom of the column, with an "Add note" secondary button. Fades, scales and slides in; leaves after 5s unless focused; Escape dismisses. Only the sentence is a live region (announced once); the button sits outside it and opens the note editor, which takes focus. The milestone celebration is its larger sibling, in the same floating stack at the bottom, just above the toast, by the thumb and never over the header: white card, 2px green border, party icon, 16px radius.
@@ -312,7 +313,7 @@ The whole card is the button: **tap logs the minimum version, long press (500ms)
 - **Loading** (`ScreenSkeleton`): while a screen's code or data loads, a title bar and two card outlines in Oat Mist, pulsing (static with reduced motion), shown after 150ms so fast loads don't flash. Never an empty viewport.
 
 ### Confirmations
-- **Replacing all data or losing a draft:** a modal `ConfirmDialog` on the native `<dialog>` (focus trapped, Escape cancels, focus returns to the trigger as soon as it starts leaving, while it fades out closed and inert), focus starting on the safe option. Its confirm button is `destructive` when data is destroyed.
+- **Replacing all data or losing a draft:** a modal `ConfirmDialog` on the native `<dialog>` (focus trapped, Escape cancels, focus returns to the trigger as soon as it starts leaving, while it fades out closed and inert), focus starting on the safe option. It grows gently into place (base) as its backdrop fades in. Its confirm button is `destructive` when data is destroyed.
 - **Deleting a habit, applying a suggestion:** in place, as a group named by its question, focus on Cancel, Escape cancels.
 
 ## Do's and Don'ts
