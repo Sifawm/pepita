@@ -242,6 +242,63 @@
   input[type='checkbox'] {
     flex-shrink: 0;
   }
+  /*
+   * Radios drawn here, not by the browser, so choosing one shows: the edge turns Cricket Green and the dot grows from
+   * the middle (base step, ease-out); unchosen, it shrinks away over the fast one. Instant with reduced motion. Forced
+   * colors keep the system's own radio.
+   */
+  input[type='radio'] {
+    appearance: none;
+    display: inline-grid;
+    place-content: center;
+    margin: 0;
+    border: 2px solid var(--input);
+    border-radius: 9999px;
+    background-color: var(--card);
+    cursor: pointer;
+    transition: border-color var(--motion-fast) var(--motion-ease-out);
+    &::before {
+      content: '';
+      width: 0.625rem;
+      height: 0.625rem;
+      border-radius: 9999px;
+      background-color: var(--primary);
+      scale: 0;
+      transition: scale var(--motion-fast) var(--motion-ease-out);
+    }
+    &:checked {
+      border-color: var(--primary);
+      &::before {
+        scale: 1;
+        transition-duration: var(--motion-base);
+      }
+    }
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      &,
+      &::before {
+        transition: none;
+      }
+    }
+    @media (forced-colors: active) {
+      appearance: auto;
+      &::before {
+        content: none;
+      }
+    }
+  }
+  /* An option's selected edge and fill (`selected`) ease in and out over the base step instead of snapping. */
+  label:has(> input:is([type='radio'], [type='checkbox'])) {
+    transition-property: background-color, border-color, box-shadow;
+    transition-duration: var(--motion-base);
+    transition-timing-function: var(--motion-ease-out);
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
   /* No lone word on a paragraph's last line; headings break into even lines. */
   p {
     text-wrap: pretty;
