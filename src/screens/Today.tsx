@@ -1,7 +1,9 @@
 import { liveQuery } from 'dexie'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronDown, CirclePause, NotebookPen, Plus, Sparkles, Users } from 'lucide-react'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { m, useIsPresent } from 'motion/react'
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useSearchParams } from 'react-router'
 import { MilestoneCelebration } from '@/components/MilestoneCelebration'
@@ -13,6 +15,7 @@ import { db, useSettings } from '@/db'
 import { buildToday, pendingDiagnoses, needsBackup, needsOnboarding, nextCutoff, summarizeIdentities, progressionSuggestions, type Log, type Time } from '@/domain'
 import { cn, formatDay, identityName } from '@/lib/utils'
 import { ScreenHeader } from '@/components/ScreenHeader'
+import { StepMotion } from '@/components/transitions'
 import { ScreenSkeleton } from '@/components/ui/skeleton'
 import { Card, cardVariants } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -100,6 +103,8 @@ const tab =
 export default function TodayScreen() {
   const { t, i18n } = useTranslation()
   const settings = useSettings()
+  const step = useContext(StepMotion)
+  const isPresent = useIsPresent()
   const rollovers = useDayRollover(settings?.dayCutoff)
   // The filter lives in the URL: it survives going to create a habit and coming back.
   const [params, setParams] = useSearchParams()
@@ -276,30 +281,38 @@ export default function TodayScreen() {
       )}
 
       {/* Always at hand, however long the list: the two places Today leads to and a new habit, by the thumb.
-          `mb-0!`: the root's `space-y` margin would lift a fixed element off the bottom edge. */}
-      {today.habits.length > 0 && (
-        <nav aria-label={t('today.title')} className="fixed inset-x-0 bottom-0 z-10 mb-0! border-t bg-background/95 pb-[max(0.25rem,calc(env(safe-area-inset-bottom)-0.75rem))] backdrop-blur-sm print:hidden">
-          <div className="mx-auto grid max-w-md grid-cols-3 gap-1 px-2 py-1.5">
-            <Link to="/identities" className={tab}>
-              <span className="grid size-8 place-items-center">
-                <Users aria-hidden className="size-6" />
-              </span>
-              {t('identities.title')}
-            </Link>
-            <Link to="/review" className={tab}>
-              <span className="grid size-8 place-items-center">
-                <NotebookPen aria-hidden className="size-6" />
-              </span>
-              {t('review.title')}
-            </Link>
-            <Link to={filter ? `/new?identity=${filter.id}` : '/new'} className={cn(tab, 'group text-primary hover:text-primary')}>
-              <span className="grid size-8 place-items-center rounded-full bg-primary text-primary-foreground pressable group-active:scale-[0.94]">
-                <Plus aria-hidden className="size-5" />
-              </span>
-              {t('today.new')}
-            </Link>
-          </div>
-        </nav>
+          On the page itself, not in the screen: the screen moves while it changes, and a fixed bar inside something
+          moving loses the bottom edge. It follows the screen's change instead, and goes inert with it. */}
+      {today.habits.length > 0 &&
+        createPortal(
+          <m.nav
+            aria-label={t('today.title')}
+            style={step}
+            inert={!isPresent}
+            className="fixed inset-x-0 bottom-0 z-10 border-t bg-background/95 pb-[max(0.25rem,calc(env(safe-area-inset-bottom)-0.75rem))] backdrop-blur-sm print:hidden"
+          >
+            <div className="mx-auto grid max-w-md grid-cols-3 gap-1 px-2 py-1.5">
+              <Link to="/identities" className={tab}>
+                <span className="grid size-8 place-items-center">
+                  <Users aria-hidden className="size-6" />
+                </span>
+                {t('identities.title')}
+              </Link>
+              <Link to="/review" className={tab}>
+                <span className="grid size-8 place-items-center">
+                  <NotebookPen aria-hidden className="size-6" />
+                </span>
+                {t('review.title')}
+              </Link>
+              <Link to={filter ? `/new?identity=${filter.id}` : '/new'} className={cn(tab, 'group text-primary hover:text-primary')}>
+                <span className="grid size-8 place-items-center rounded-full bg-primary text-primary-foreground pressable group-active:scale-[0.94]">
+                  <Plus aria-hidden className="size-5" />
+                </span>
+                {t('today.new')}
+              </Link>
+            </div>
+          </m.nav>,
+        document.body,
       )}
 
       {/* The floating layers share one stack at the bottom, by the thumb: the milestone above the "+1 vote" toast,

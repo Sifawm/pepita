@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Link, matchPath, useLocation, useNavigate } from 'react-router'
 import { useSwipeBack } from '@/components/SwipeBack'
+import { browserAnimated } from '@/components/transitions'
 import { Button, buttonVariants } from '@/components/ui/button'
 
 /** The header's slot: every screen puts its title (its h1) and "back" there. */
@@ -82,9 +83,9 @@ export function ScreenHeader({ title, id, onBack, action }: { title: string; id?
   }, [key])
   if (!slot || !isPresent) return null
   return createPortal(
-    // The first load is already there, title included.
+    // The first load is already there, title included, and so is a screen the browser already brought in (iOS swipe back).
     // It follows the finger along with its screen during a swipe back.
-    <m.div initial={key === 'default' ? false : { opacity: 0 }} animate={{ opacity: 1 }} style={{ x: swipeX }} className="flex min-w-0 items-center gap-1">
+    <m.div initial={key === 'default' || browserAnimated(key) ? false : { opacity: 0 }} animate={{ opacity: 1 }} style={{ x: swipeX }} className="flex min-w-0 items-center gap-1">
       {onBack ? (
         <Button type="button" variant="ghost" size="icon" aria-label={t('wizard.back')} onClick={onBack} className={backClass}>
           <ChevronLeft aria-hidden className="size-6" />

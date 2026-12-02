@@ -1,5 +1,5 @@
-import type { Variants } from 'motion/react'
-import { useState } from 'react'
+import type { MotionValue, Variants } from 'motion/react'
+import { createContext, useState } from 'react'
 import { cssSeconds, navDirection, type NavDirection } from '@/lib/motion'
 
 type Curve = [number, number, number, number]
@@ -62,6 +62,46 @@ export function useDirection(position: number | undefined, change: unknown = pos
   setLast(next)
   return next.direction
 }
+
+/** How a screen changes: by its direction, or `none` when the browser already showed it (`browserAnimated`). */
+export type ScreenChange = NavDirection | 'none'
+
+/**
+ * A whole screen changing: the arriving one crosses the full width while the leaving one goes off the other side, both
+ * at once and in step (same duration and curve, so no gap opens between them). Push comes in from the right, pop from
+ * the left. With reduced motion they cross-fade in place; with `none` the new one is just there. Same use as `slide`,
+ * with a `ScreenChange` as `custom`.
+ */
+export const screenSlide: Variants = {
+  enter: (change: ScreenChange) =>
+    change === 'none' ? { x: 0, opacity: 1 } : reduced() ? { opacity: 0 } : { x: (change === 'pop' ? -1 : 1) * window.innerWidth, opacity: 1 },
+  center: () => ({ x: 0, opacity: 1, transition: screenTransition() }),
+  exit: (change: ScreenChange) =>
+    change === 'none'
+      ? { opacity: 0, transition: { duration: 0 } }
+      : reduced()
+        ? { opacity: 0, transition: exitTransition() }
+        : { x: (change === 'pop' ? 1 : -1) * window.innerWidth, opacity: 1, transition: screenTransition() },
+}
+
+let animatedByBrowser: string | undefined
+// Before the router listens (it does once created): this has to know before the router moves to the entry.
+window.addEventListener('popstate', (e: PopStateEvent) => (animatedByBrowser = e.hasUAVisualTransition ? e.state?.key : undefined), { capture: true })
+
+/**
+ * Whether the browser already showed the move to this history entry (its `key`) with its own animation: iOS Safari's
+ * edge swipe back, Android's predictive back. Then the app's own would play it a second time.
+ */
+export const browserAnimated = (key: string) => animatedByBrowser === key
+
+/**
+ * Where the screen around it is in its change (`Step`'s offset and opacity), for something of the screen that can't
+ * move inside it, like a fixed bar (fixed inside something moving loses the viewport): put them on its own `style`.
+ */
+export const StepMotion = createContext<{ x: MotionValue<number>; opacity: MotionValue<number> } | undefined>(undefined)
+
+/** Across the whole screen: the slow step, decelerating. */
+const screenTransition = () => ({ duration: motionTokens().slow, ease: motionTokens().easeOut })
 
 /**
  * Presence props for an item that grows in and folds away (fade + height), so what's below glides instead of jumping.

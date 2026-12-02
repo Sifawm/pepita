@@ -286,7 +286,7 @@
       },
       {
         "name": "screen-push-pop",
-        "value": "x 28px + opacity; enter 220ms, exit 100ms, ease-out; both screens at once (motion, AnimatePresence popLayout)",
+        "value": "x full viewport width, no fade; 340ms ease-out both ways, both screens at once and in step (motion, AnimatePresence popLayout); reduced motion: opacity only",
         "purpose": "Deeper slides in from the right, back slides out to the right; direction from the router's history index; opacity only with reduced motion; none on first load."
       },
       {

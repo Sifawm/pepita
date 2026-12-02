@@ -228,8 +228,10 @@
   * {
     @apply border-border outline-ring;
   }
+  /* A screen crossing the full width (or swiped back) mustn't widen the page while it does. */
   body {
     @apply bg-background text-foreground font-sans antialiased;
+    overflow-x: clip;
   }
   /* A fieldset is min-content wide by default: with large text it pushes its row past the screen instead of wrapping. */
   fieldset {

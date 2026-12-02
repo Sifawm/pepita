@@ -9,7 +9,7 @@ import { Notifications } from '@/components/Reminders'
 import { Step } from '@/components/motion'
 import { HeaderSlot, ScreenHeader } from '@/components/ScreenHeader'
 import { SwipeBack } from '@/components/SwipeBack'
-import { useDirection } from '@/components/transitions'
+import { browserAnimated, screenSlide, useDirection } from '@/components/transitions'
 import { buttonVariants } from '@/components/ui/button'
 import { ScreenSkeleton } from '@/components/ui/skeleton'
 import { db, readSettings, reconcileStoredDiagnoses, useSettings } from '@/db'
@@ -142,6 +142,8 @@ function Layout() {
   const { pathname, key } = useLocation()
   // Deeper or back, from the history index; only on a location change (a blocker reverting "back" moves the index alone).
   const direction = useDirection(window.history.state?.idx, key)
+  // A move the browser already animated (iOS edge swipe back) isn't played again.
+  const change = browserAnimated(key) ? 'none' : direction
   useScrollCatchUp()
   return (
     <>
@@ -170,8 +172,8 @@ function Layout() {
               load is already there. Each screen has its own Suspense, so one still loading shows its skeleton inside its
               own transition and never holds the leaving one. Swiping right takes a screen back.
             */}
-            <AnimatePresence mode="popLayout" initial={false} custom={direction}>
-              <Step key={pathname} direction={direction}>
+            <AnimatePresence mode="popLayout" initial={false} custom={change}>
+              <Step key={pathname} direction={change} variants={screenSlide}>
                 <SwipeBack>
                   <Suspense fallback={<ScreenSkeleton />}>{outlet}</Suspense>
                 </SwipeBack>
