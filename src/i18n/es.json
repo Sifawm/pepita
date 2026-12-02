@@ -166,6 +166,13 @@
       "compactHelp": "El nombre, la intención y una línea con el resto.",
       "simple": "Simple",
       "simpleHelp": "Solo el nombre y el estado. El calendario, en «⋯»."
+    },
+    "cardPreview": {
+      "title": "Vista previa",
+      "name": "Leer",
+      "identity": "Lector",
+      "where": "en el sofá",
+      "what": "leeré una página"
     }
   },
   "backups": {

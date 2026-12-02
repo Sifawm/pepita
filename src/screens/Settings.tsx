@@ -7,12 +7,47 @@ import BackupSection, { RestoreBackup } from '@/components/BackupSection'
 import { buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { HabitCard } from '@/components/HabitCard'
 import { saveSettings, useSettings } from '@/db'
-import { CARD_STYLES } from '@/domain'
+import { CARD_STYLES, type Settings } from '@/domain'
 import { LanguageSelect } from '@/screens/Onboarding'
 import { ScreenHeader } from '@/components/ScreenHeader'
 import { ScreenSkeleton } from '@/components/ui/skeleton'
 import { SectionHeading } from '@/components/ui/section-heading'
+
+/** A made-up habit halfway through its week, drawn as Today would with these settings. */
+function CardPreview({ settings }: { settings: Settings }) {
+  const { t } = useTranslation()
+  const today = new Date().toISOString().slice(0, 10)
+  const createdAt = new Date().toISOString()
+  const card = {
+    habit: {
+      id: 'card-preview',
+      createdAt,
+      identityId: 'card-preview',
+      name: t('settings.cardPreview.name'),
+      type: 'yes_no',
+      frequency: { type: 'times_per_period', times: 3, period: 'week' },
+      startDate: today,
+      archived: false,
+      order: 0,
+    },
+    identity: { id: 'card-preview', createdAt, name: t('settings.cardPreview.identity'), isGeneral: false, archived: false, order: 0 },
+    logs: [],
+    done: false,
+    votesToday: 0,
+    period: { start: today, end: today, required: 3, progress: 1, status: 'in_progress' },
+    relapses: [],
+    recovering: false,
+    streak: { current: 5, best: 12 },
+    phrase: { when: { time: '07:30' }, where: t('settings.cardPreview.where'), what: t('settings.cardPreview.what') },
+  } satisfies Parameters<typeof HabitCard>[0]['card']
+  return (
+    <div inert>
+      <HabitCard card={card} logs={[]} settings={settings} open={() => {}} celebrate={() => {}} />
+    </div>
+  )
+}
 
 export default function SettingsScreen() {
   const { t } = useTranslation()
@@ -74,6 +109,11 @@ export default function SettingsScreen() {
             </span>
           </label>
         ))}
+        {/* What the chosen style looks like, without leaving for Today. Just a picture: nothing in it can be pressed. */}
+        <div className="space-y-2 pt-2">
+          <p className="text-sm text-muted-foreground">{t('settings.cardPreview.title')}</p>
+          <CardPreview settings={settings} />
+        </div>
       </fieldset>
       <GlobalPause />
       <RemindersSection />
