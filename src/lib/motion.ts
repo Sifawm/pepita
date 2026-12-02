@@ -36,6 +36,12 @@ export function shouldCommitSwipe({ offset, velocity, width }: { offset: number;
   return offset > width * SWIPE_COMMIT_DISTANCE || velocity > SWIPE_COMMIT_VELOCITY
 }
 
+/**
+ * The strip (px) along the left edge where a swipe back never starts: it's the system's own back (iOS Safari's edge swipe),
+ * and if both took the touch, going back would happen twice.
+ */
+export const SWIPE_SYSTEM_EDGE = 32
+
 /** How far (px) a finger has to move before a swipe back decides whether it's one. */
 export const SWIPE_LOCK_DISTANCE = 10
 

@@ -1,7 +1,7 @@
 import { animate, m, useIsPresent, useMotionValue, useReducedMotion, useTransform, type MotionValue } from 'motion/react'
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { motionTokens } from '@/components/transitions'
-import { shouldCommitSwipe, swipeLock } from '@/lib/motion'
+import { shouldCommitSwipe, SWIPE_SYSTEM_EDGE, swipeLock } from '@/lib/motion'
 
 type Back = () => void
 
@@ -32,7 +32,7 @@ export function useSwipeBack(back: Back | undefined) {
 }
 
 /**
- * Swipe right anywhere on the screen to go back, where its header has a "back". Touch only; it takes over only once a
+ * Swipe right anywhere on the screen but its left edge (the system's own back) to go back, where its header has a "back". Touch only; it takes over only once a
  * rightward movement clearly dominates, so vertical scrolling never starts it. The screen follows the finger over a
  * slightly dimmed page; let go, it goes back (past the distance, or a flick) or springs back into place. When back
  * leaves the screen it carries on to the right as it goes; when it doesn't (a previous step, unsaved changes held),
@@ -76,7 +76,7 @@ export function SwipeBack({ children }: { children: ReactNode }) {
   }
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (!enabled || e.pointerType !== 'touch' || !e.isPrimary || (e.target as Element).closest(IGNORED)) return
+    if (!enabled || e.pointerType !== 'touch' || !e.isPrimary || e.clientX < SWIPE_SYSTEM_EDGE || (e.target as Element).closest(IGNORED)) return
     x.stop()
     drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, from: x.get(), locked: false }
   }

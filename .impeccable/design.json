@@ -352,7 +352,7 @@
       {
         "name": "swipe-back",
         "value": "follows the finger (x) over a black dim up to 20%; commit past 35% width or > 500px/s; spring back bounce 0 over 340ms; lock after 10px when dx > 1.5 × dy",
-        "purpose": "Rightward touch drag anywhere on a screen whose header has a back does that back (`useSwipeBack`, `SWIPE_*` in `lib/motion`). Reduced motion: still follows, settles with a 100ms fade."
+        "purpose": "Rightward touch drag anywhere but the 32px left edge (the system's back) on a screen whose header has a back does that back (`useSwipeBack`, `SWIPE_*` in `lib/motion`). Reduced motion: still follows, settles with a 100ms fade."
       },
       {
         "name": "skeleton-pulse",
